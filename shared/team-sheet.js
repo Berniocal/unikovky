@@ -126,3 +126,6 @@ export function downloadTeamSheet(game,n,seed,jsPDF){
  pdf.addImage(canvas,'PNG',0,0,210,297,undefined,'FAST');
  pdf.save(themes[game].title+'_tymovy_list_'+n+'.pdf');
 }
+
+// Share the same original illustrations and palette with printable station cards.
+export {themes,illustration};
