@@ -1,0 +1,104 @@
+/* Shared printable team sheet. Two A5 sheets on A4, with original line illustrations. */
+const W=794,H=1123,S=3;
+const themes={
+ alfa:{title:'ALFA',subtitle:'Únik z vesmírné stanice',journal:'Letový deník',accent:'#36566f',light:'#edf3f7'},
+ krypta:{title:'KRYPTA',subtitle:'Tajemství podzemního trezoru',journal:'Deník průzkumníků',accent:'#76562f',light:'#f5f0e7'},
+ nautilus:{title:'NAUTILUS',subtitle:'Tajemství potopené lodi',journal:'Potápěčský deník',accent:'#28686b',light:'#edf5f4'}
+};
+function line(ctx,x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function path(ctx,points,close=false){ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));if(close)ctx.closePath();ctx.stroke();}
+function circle(ctx,x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();}
+function illustration(ctx,game,x,y,t){
+ ctx.save();ctx.translate(x,y);ctx.strokeStyle=t.accent;ctx.fillStyle=t.accent;ctx.lineWidth=1.6;ctx.lineCap='round';ctx.lineJoin='round';
+ if(game==='alfa'){
+  // Orbital station, solar arrays, planet and stars.
+  ctx.beginPath();ctx.ellipse(87,99,81,27,-.14,Math.PI,Math.PI*2);ctx.stroke();
+  for(const [a,b] of [[15,14],[45,6],[157,8],[181,44],[136,22],[22,60]]){line(ctx,a-3,b,a+3,b);line(ctx,a,b-3,a,b+3);}
+  ctx.save();ctx.translate(98,36);ctx.rotate(-.16);
+  ctx.strokeRect(-80,-14,48,28);ctx.strokeRect(32,-14,48,28);
+  for(const side of [-80,32]){for(let j=1;j<4;j++)line(ctx,side+j*12,-14,side+j*12,14);line(ctx,side,0,side+48,0);}
+  line(ctx,-32,0,-18,0);line(ctx,18,0,32,0);ctx.strokeRect(-18,-12,36,24);
+  ctx.strokeRect(-7,-23,14,11);ctx.strokeRect(-7,12,14,9);
+  circle(ctx,-9,0,4);circle(ctx,9,0,4);line(ctx,0,-23,0,-31);line(ctx,-5,-31,5,-31);
+  ctx.restore();
+ }else if(game==='krypta'){
+  // Stone arch and vault door, with masonry and key.
+  path(ctx,[[14,72],[14,20],[39,20],[39,12],[151,12],[151,20],[176,20],[176,72]]);
+  for(let i=0;i<3;i++){line(ctx,14,32+i*15,49,32+i*15);line(ctx,141,32+i*15,176,32+i*15);}
+  line(ctx,29,20,29,32);line(ctx,38,47,38,62);line(ctx,161,20,161,32);line(ctx,155,47,155,62);
+  ctx.beginPath();ctx.moveTo(49,72);ctx.lineTo(49,47);ctx.arc(95,47,46,Math.PI,0);ctx.lineTo(141,72);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(60,72);ctx.lineTo(60,47);ctx.arc(95,47,35,Math.PI,0);ctx.lineTo(130,72);ctx.stroke();
+  circle(ctx,95,48,16);circle(ctx,95,48,4);
+  for(let j=0;j<6;j++){const a=j*Math.PI/3;line(ctx,95+5*Math.cos(a),48+5*Math.sin(a),95+14*Math.cos(a),48+14*Math.sin(a));}
+  for(let j=0;j<5;j++){const a=Math.PI+j*Math.PI/4;line(ctx,95+35*Math.cos(a),47+35*Math.sin(a),95+46*Math.cos(a),47+46*Math.sin(a));}
+  line(ctx,5,72,187,72);
+ }else{
+  // Sunken ship with portholes, deck and seabed.
+  for(const [a,b,r] of [[21,15,3],[30,5,5],[153,13,4],[166,4,2],[178,23,5]])circle(ctx,a,b,r);
+  ctx.save();ctx.translate(94,41);ctx.rotate(-.12);
+  path(ctx,[[-76,3],[69,3],[80,-7],[65,22],[-52,22],[-68,14]],true);
+  path(ctx,[[-47,3],[-47,-15],[27,-15],[27,3]]);path(ctx,[[-24,-15],[-24,-26],[4,-26],[4,-15]]);
+  path(ctx,[[12,-15],[12,-24],[22,-24],[22,-15]]);line(ctx,-56,-29,-56,3);line(ctx,-56,-29,-37,-20);line(ctx,-56,-17,-37,-17);
+  for(const a of [-33,-16,1,18,35,52])circle(ctx,a,11,3.3);
+  ctx.restore();
+  path(ctx,[[3,72],[19,68],[42,73],[67,70],[85,74],[110,71],[135,75],[157,69],[186,73]]);
+  path(ctx,[[10,70],[8,60],[11,51]]);path(ctx,[[15,69],[18,57],[25,53]]);
+  path(ctx,[[175,71],[173,59],[177,50]]);path(ctx,[[181,71],[186,61],[184,55]]);
+ }
+ ctx.restore();
+}
+export function renderTeamSheet(game,n=12,seed='0'){
+ if(!Object.hasOwn(themes,game)||![6,8,12].includes(n))throw Error('Neplatná hra nebo počet úloh.');
+ const t=themes[game],canvas=document.createElement('canvas');canvas.width=W*S;canvas.height=H*S;
+ const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ const left=42,right=752,width=right-left;
+ function text(str,x,y,size=14,bold=false,color='#26343c'){
+  ctx.font=(bold?'bold ':'')+size+'px Arial,sans-serif';ctx.fillStyle=color;ctx.fillText(String(str),x,y);
+ }
+ function field(label,x,y,w){ctx.font='14px Arial,sans-serif';text(label,x,y);const start=x+ctx.measureText(label).width+8;ctx.strokeStyle='#7d888d';ctx.lineWidth=.85;line(ctx,start,y+3,x+w,y+3);}
+ function section(label,x,y){text(label,x,y,15,true,t.accent);}
+ for(let half=0;half<2;half++){
+  const y=25+half*562;
+  ctx.strokeStyle=t.accent;ctx.lineWidth=2;line(ctx,left,y+79,right,y+79);
+  text('BERNIO  /  TÝMOVÝ LIST',left,y+11,11,true,t.accent);
+  text(t.title,left,y+42,29,true,t.accent);
+  text(t.subtitle,left,y+63,15,false);
+  illustration(ctx,game,right-191,y+1,t);
+  field('Název týmu:',left,y+104,450);field('Číslo týmu:',left+468,y+104,242);
+  field('Startovní stanoviště:',left,y+132,320);field('Čas hry:',left+338,y+132,190);
+  text(n+' úloh  /  v. '+seed,left+548,y+132,11,false,'#50626b');
+  section('TAJENKA',left,y+156);
+  text('Zapisujte znaky podle jejich pozice.',left+110,y+156,13);
+  const cellW=Math.min(62,(width-(n-1)*5)/n),gap=5;
+  for(let i=0;i<n;i++){
+   const x=left+i*(cellW+gap);
+   ctx.strokeStyle=t.accent;ctx.lineWidth=1;ctx.strokeRect(x,y+165,cellW,41);
+   text(i+1,x+5,y+178,10,false,t.accent);
+  }
+  section(t.journal.toUpperCase()+' – PRŮCHOD STANOVIŠTI',left,y+229);
+  text('Po každé odpovědi zapište číslo cílového stanoviště. Při chybě zapište i číslo návratu.',left,y+248,13);
+  text('Start je výše; závěrečný návrat na start po správné odpovědi patří do řádku Cíl.',left,y+265,13);
+  const labelW=88, cw=(width-labelW)/10;
+  for(let row=0;row<3;row++){
+   const gy=y+275+row*58;
+   ctx.fillStyle=t.light;ctx.fillRect(left,gy+15,labelW,36);
+   text('Cíl',left+7,gy+28,12,true);text('Návrat',left+7,gy+46,12);
+   ctx.strokeStyle='#a1adb1';ctx.lineWidth=.8;
+   ctx.strokeRect(left,gy+15,width,36);line(ctx,left,gy+33,right,gy+33);
+   for(let j=0;j<=10;j++){const gx=left+labelW+j*cw;line(ctx,gx,gy+15,gx,gy+51);if(j<10)text(row*10+j+1,gx+4,gy+12,10,false,'#53636b');}
+  }
+  field('Počet cílů:',left,y+469,204);field('Chybné odpovědi:',left+222,y+469,250);
+  field('Dokončeno v:',left+490,y+469,220);
+  text('Po dokončení: počet vyplněných cílů − '+n+' = chybné odpovědi. Návraty nepočítejte.',left,y+490,13,true,t.accent);
+  text('Pokud 30 políček nestačí, pokračujte na dalším papíře. Výpočty provádějte na zvláštním listu.',left,y+508,12);
+ }
+ ctx.strokeStyle='#8c969a';ctx.lineWidth=1;ctx.setLineDash([6,5]);line(ctx,22,H/2,W-22,H/2);ctx.setLineDash([]);
+ return canvas;
+}
+export function downloadTeamSheet(game,n,seed,jsPDF){
+ const canvas=renderTeamSheet(game,n,seed);
+ const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ pdf.setProperties({title:themes[game].title+' – týmový list – '+n+' úloh'});
+ pdf.addImage(canvas,'PNG',0,0,210,297,undefined,'FAST');
+ pdf.save(themes[game].title+'_tymovy_list_'+n+'.pdf');
+}
