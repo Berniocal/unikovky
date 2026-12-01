@@ -22,64 +22,64 @@ function variantCards(seed,config=activeEnv){
   case 1:
    f=join([[-N,x+'²'+y,true],[a,y],[d,'']]);prompt='Určete v tomto pořadí koeficient členu '+x+'²'+y+', počet členů a počet různých proměnných.';
    correct=neg(-N)+'; 3; 2';wrong=[N+'; 3; 2',neg(-N)+'; 3; 3'];
-   why=['Koeficient zahrnuje znaménko: '+neg(-N)+'.','Různé proměnné jsou pouze '+x+' a '+y+'. Exponent není další proměnná.'];
+   why=['Kladný koeficient? Opsali jste zřejmě jen velikost čísla. Koeficient členu zahrnuje i jeho znaménko.','Počítali jste nejspíš opakovanou proměnnou nebo exponent jako další proměnnou. Rozlišujte různé symboly: '+x+' a '+y+'.'];
    T('Rozdělíme výraz na tři členy.',M(-N,x+'²'+y)+'; '+M(a,y)+'; '+d);T('Koeficient je záporný a proměnné jsou dvě.',neg(-N)+'; '+x+', '+y);break;
   case 2:{
    const A=[-N,a,0,-b,d];f=P(A,0);prompt='Určete v tomto pořadí stupeň mnohočlenu a jeho absolutní (konstantní) člen.';
-   correct='4; '+neg(-N);wrong=['3; '+neg(-N),'4; '+N];why=['Stupeň určuje nejvyšší exponent, nikoli počet členů.','Absolutní člen je člen bez proměnné, včetně znaménka.'];
+   correct='4; '+neg(-N);wrong=['3; '+neg(-N),'4; '+N];why=['Trojka? Možná jste si spletli stupeň s exponentem jiného členu. Najděte nejvyšší mocninu s nenulovým koeficientem.','Slovo absolutní neznamená absolutní hodnotu. Je to konstantní člen včetně původního znaménka.'];
    T('Nejvyšší mocnina s nenulovým koeficientem.',term(d,4));T('Člen bez proměnné.',neg(-N));break;}
   case 3:{
    const A=[N,-a,b,d],B=[h,b,-k,a],R=add(A,B);
    f=par(P(A,0))+' + '+par(P(B));prompt='Sečtěte mnohočleny a výsledek zjednodušte.';
-   answers(R,add(A,B,-1),tweak(R,0,N),'Před druhou závorkou je plus, její znaménka se nemění.','Sečtěte i konstanty: '+N+' + '+h+' = '+(N+h)+'.');
+   answers(R,add(A,B,-1),tweak(R,0,N),'Váš výsledek odpovídá odečtení druhého mnohočlenu. Před závorkou je ale plus: opište všechny členy se stejnými znaménky.','Konstantu z druhé závorky jste nejspíš vynechali. Členy bez proměnné jsou také podobné členy: sečtěte '+N+' a '+h+'.');
    T('Odstraníme závorky beze změny znamének.',combined(A,B));T('Sdružíme koeficienty stejných mocnin.',par(d+' + '+a)+x+'³ + '+par(b+' − '+k)+x+'² + '+par(neg(-a)+' + '+b)+x+' + '+par(N+' + '+h));break;}
   case 4:{
    const A=[-h,a,0,-b,d],B=[N,-d,k,a,-h],R=add(A,B,-1);
    f=par(P(A))+' − '+par(P(B,0));prompt='Odečtěte pětičlen od čtyřčlenu. Výsledek zjednodušte.';
-   answers(R,add(A,B),tweak(R,0,-h+N),'Před druhou závorkou je minus. Změňte znaménka všech jejích členů.','Také konstantu odečtěte: '+neg(-h)+' − '+N+' = '+neg(-h-N)+'.');
+   answers(R,add(A,B),tweak(R,0,-h+N),'Váš výsledek vznikne sečtením obou závorek. Před druhou je minus, proto musíte změnit znaménka všech jejích členů.','U konstanty jste ponechali plus. Minus před závorkou platí i pro její poslední člen. Spočítejte '+neg(-h)+' − '+N+'.');
    T('Změníme znaménka všech členů druhého mnohočlenu.',combined(A,B,-1));T('Sdružíme stejné mocniny.',par(d+' + '+h)+x+'⁴ + '+par(neg(-b)+' − '+a)+x+'³ − '+term(k,2)+' + '+par(a+' + '+d)+x+' − '+par(h+' + '+N));break;}
   case 5:{
    const A=[N,a,-b],B=[-h,d,k],C=[d,-a,-h],AB=add(A,B),R=add(AB,C,-1);
    f=par(P(A,0))+' + '+par(P(B))+' − '+par(P(C));prompt='Zjednodušte výraz se třemi mnohočleny.';
-   answers(R,add(AB,C),tweak(R,1,R[1]-2*d),'Třetí závorka se odečítá, nikoli přičítá.','Lineární člen druhé závorky je kladný a přičítá se.');
+   answers(R,add(AB,C),tweak(R,1,R[1]-2*d),'Sečetli jste všechny tři mnohočleny. První dva se sčítají, ale od jejich součtu se třetí odečítá.','Lineární člen druhé závorky jste pravděpodobně odečetli, ačkoli před ní je plus. Sepište všechny lineární členy se znaménky.');
    T('Sečteme první dva mnohočleny.',par(P(A))+' + '+par(P(B))+' = '+P(AB));T('Odečteme třetí mnohočlen, tedy přičteme jeho opačný.',combined(AB,C,-1));break;}
   case 6:{
    const A=[h,-b,a],B=[0,0,-N],R=mul(A,B);
    f=M(-N,x+'²',true)+' · '+par(P(A));prompt='Vynásobte jednočlen všemi členy mnohočlenu.';
-   answers(R,R.map(n=>-n),mul([0,-N],A),'Násobíte záporným jednočlenem. Kladné členy změní znaménko na záporné a záporné na kladné.','Při násobení mocnin se exponenty sčítají. Jednočlen obsahuje '+x+'², nikoli '+x+'.');
+   answers(R,R.map(n=>-n),mul([0,-N],A),'Výsledek odpovídá násobení kladným jednočlenem. Před násobitelem je minus, který ovlivní znaménko každého součinu.','Všechny mocniny jsou o jeden stupeň nižší. Zřejmě jste násobili '+x+' místo '+x+'². Exponenty při násobení sčítejte.');
    T('Roznásobíme závorku po jednotlivých členech.',M(-N,x+'²')+' · '+par(term(a,2))+' + '+M(-N,x+'²')+' · '+par(term(-b,1))+' + '+M(-N,x+'²')+' · '+h);T('Vynásobíme koeficienty a sečteme exponenty.',expand(B,A));break;}
   case 7:{
    const A=[a,N],B=[-b,1],R=mul(A,B);
    f=par(P(A,1))+par(P(B));prompt='Vynásobte dvojčlen dvojčlenem a zjednodušte.';
-   answers(R,[a*b,R[1],N],[-a*b,a,N],'Součin konstant '+a+' · ('+neg(-b)+') je '+neg(-a*b)+'.','Nezapomeňte na součin '+M(N,x)+' · ('+neg(-b)+'), který také přispívá k lineárnímu členu.');
+   answers(R,[a*b,R[1],N],[-a*b,a,N],'Konstantní člen vyšel kladný. Vzniká však součinem '+a+' a '+neg(-b)+'. Zkontrolujte znaménko tohoto součinu.','Vynechali jste nejspíš jeden křížový součin: '+M(N,x)+' · ('+neg(-b)+'). Každý člen první závorky násobte oběma členy druhé.');
    T('Každý člen první závorky vynásobíme každým členem druhé.',expand(A,B));T('Sečteme lineární členy.',term(N,2)+' + '+par(a+' − '+N*b)+x+' − '+a*b);break;}
   case 8:{
    const A=[N,a,1],B=[h,-b,2],R=mul(A,B);
    f=par(P(A,0))+par(P(B));prompt='Vynásobte trojčlen trojčlenem. Sečtěte podobné členy.';
-   answers(R,[N*h,0,-a*b,0,2],tweak(R,1,R[1]+2*N*b),'Musí vzniknout devět součinů, ne pouze tři součiny členů na stejných pozicích.','Součin '+N+' · ('+term(-b,1)+') má záporné znaménko.');
+   answers(R,[N*h,0,-a*b,0,2],tweak(R,1,R[1]+2*N*b),'Násobili jste zřejmě pouze členy na stejných pozicích. Každý ze tří členů musí vynásobit každý ze tří členů druhé závorky. Vznikne devět součinů.','U lineárního členu jste nejspíš změnili minus na plus. Součin '+N+' · ('+term(-b,1)+') musí být záporný.');
    for(let i=2;i>=0;i--)T('Druhou závorku vynásobíme členem '+term(A[i],i)+'.',expand(A.map((n,j)=>j===i?n:0),B));
    T('Sečteme členy se stejnou mocninou.',expand(A,B));break;}
   case 9:{
    const v=-k,R=N*v*v+b*v-h;
    f=P([-h,b,N],2)+'; '+x+' = '+neg(v);prompt='Vypočítejte hodnotu mnohočlenu pro zadanou zápornou hodnotu proměnné.';
    correct=neg(R);wrong=[neg(-N*v*v+b*v-h),neg(N*v*v-b*v-h)];
-   why=['Druhá mocnina záporného čísla je kladná: ('+neg(v)+')² = '+v*v+'.','Lineární člen má zápornou hodnotu, protože dosazujete záporné číslo.'];
+   why=['Umocnili jste patrně jen velikost a před výsledkem nechali minus. Dosazené záporné číslo patří celé do závorky: ('+neg(v)+')².','U lineárního členu jste zřejmě dosadili kladnou hodnotu. Proměnná má hodnotu '+neg(v)+', takže tento součin je záporný.'];
    T('Dosadíme za proměnnou záporné číslo do závorek.',N+' · '+par(neg(v))+'² + '+b+' · '+par(neg(v))+' − '+h);T('Nejprve umocníme a vynásobíme.',N*v*v+' − '+b*k+' − '+h);break;}
   case 10:{
    const v=-k,w=h+1,R=N*v*w+a*w*w-b;
    f=join([[N,x+y,true],[a,y+'²'],[-b,'']])+'; '+x+' = '+neg(v)+'; '+y+' = '+w;prompt='Vypočítejte hodnotu výrazu se dvěma proměnnými.';
    correct=neg(R);wrong=[neg(-N*v*w+a*w*w-b),neg(N*v*w+a*w-b)];
-   why=['Součin záporného a kladného čísla je záporný.','Druhou mocninu '+y+' nelze nahradit samotnou hodnotou '+y+'.'];
+   why=['U součinu obou proměnných jste ztratili minus. Jedna dosazená hodnota je záporná a druhá kladná. Zkontrolujte znaménko.','Za '+y+'² jste nejspíš dosadili pouze '+w+'. Druhá mocnina znamená '+w+' · '+w+', nikoliv samotné číslo.'];
    T('Dosadíme obě hodnoty.',N+' · '+par(neg(v))+' · '+w+' + '+a+' · '+w+'² − '+b);T('Vypočítáme součiny a mocninu.',neg(N*v*w)+' + '+a*w*w+' − '+b);break;}
   case 11:{
    const A=[a,-b,N],B=[h,k,-d],R=add(A,B,-1),bad=add(A,B);
    f=par(P(A,2))+' − '+par(P(B));prompt='Někdo odstranil druhou závorku beze změny znamének. Opravte jeho postup a vyberte správný výsledek.';
-   answers(R,bad,tweak(R,1,-b+k),'Při odečítání závorky se mění všechna znaménka.','Lineární člen druhé závorky je kladný, po odečtení má záporné znaménko.');
+   answers(R,bad,tweak(R,1,-b+k),'Zopakovali jste chybu ze zadání: druhou závorku jste přičetli. Změňte znaménka všech členů druhé závorky.','Znaménka jste změnili jen u některých členů. Také kladný lineární člen druhé závorky musí po odstranění závorky dostat minus.');
    T('Chybný postup (pouhé sečtení).',P(bad));T('Správně změníme znaménka celé druhé závorky.',combined(A,B,-1));break;}
   case 12:{
    const A=[-b,a],B=[d,1],C=[-h,1],K=[0,N],D=[0,k],AB=mul(K,A),BC=mul(B,C),R=add(add(AB,BC,-1),D);
    f=M(N,x,true)+par(P(A))+' − '+par(P(B))+par(P(C))+' + '+P(D);prompt='Zjednodušte celý výraz. Nejdříve proveďte násobení, potom sčítání a odčítání.';
-   answers(R,add(add(AB,BC),D),add(add(AB,BC,-1),D,-1),'Součin dvojčlenů je za znaménkem minus. Odečítejte celý součin, ne pouze jeho první člen.','Poslední jednočlen je přičítán, nikoli odečítán.');
+   answers(R,add(add(AB,BC),D),add(add(AB,BC,-1),D,-1),'Výsledek odpovídá přičtení součinu dvojčlenů. Nejprve součin vypočítejte do závorky, potom odečtěte všechny její členy.','Minus před součinem jste zřejmě vztáhli i na poslední jednočlen. Ten však stojí za samostatným plus. Ponechte jeho znaménko.');
    T('Roznásobíme první součin.',M(N,x)+par(P(A))+' = '+expand(K,A)+' = '+P(AB));T('Roznásobíme dvojčleny.',par(P(B))+par(P(C))+' = '+expand(B,C)+' = '+P(BC));T('Dosadíme součiny do původního výrazu.',par(P(AB))+' − '+par(P(BC))+' + '+P(D));T('Změníme znaménka odečítaného součinu a sdružíme podobné členy.',combined(AB,BC,-1)+' + '+P(D));break;}
   }
   T('Výsledek',correct);c.formula=f.replace(/§/g,String(N));c.prompt=prompt;c.steps=steps;
