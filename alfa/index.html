@@ -1340,7 +1340,7 @@ function variantCards(seed,config=activeEnv){
    case 12:{const a=pick(N!==undefined?[2,3,5,7,11].filter(v=>gcd(N,v)===1):[3,4,5]),b=N??pick([1,2,3].filter(v=>gcd(v,a)===1)),k=ri(2,3),d=ri(1,4),D=[b,a],q=[-d,k],cond=x+' ≠ '+frac(-b,a);
     formula=div(P(mul(D,q)),P(D));prompt='Vypočítejte podíl a určete podmínku pro '+x+'. Obě části musí být správně.';correct=P(q)+'; '+cond;wrong=[P(q)+'; '+x+' ≠ '+frac(b,a),P([d,k])+'; '+cond];why=['Podíl je správný, ale '+P(D)+' = 0 dává '+x+' = '+frac(-b,a)+'.','Podmínka je správná. Po odečtení prvního součinu zbývá '+P(mul(D,[-d]))+'. Další člen je '+neg(-d)+'.'];break;}
   }
-  c.formula=formula;c.prompt=prompt;if(observation){const masked=maskCount(formula,N);if(masked===formula)throw Error('Chybí koeficient z prostředí školy: '+N+' v úloze '+c.system);c.observation={...observation,masked};if(observation.paper){c.observation.maskedPrompt=maskCount(prompt,N);}}let j=0;
+  c.formula=formula;c.prompt=prompt;if(observation){const masked=maskCount(formula,N);if(masked===formula)throw Error('Chybí koeficient z prostředí školy: '+N+' v úloze '+c.system);c.observation={...observation,masked,maskedPrompt:maskCount(prompt,N)};}let j=0;
   for(const opt of c.options){if(opt.correct)opt.answer=correct;else{opt.answer=wrong[j];out[opt.to].answer=wrong[j];out[opt.to].explanation=why[j++];}}
   if(new Set(c.options.map(o=>o.answer)).size!==3)throw Error('Duplicitní odpovědi v sadě '+seed+', systém '+c.system);
  }
