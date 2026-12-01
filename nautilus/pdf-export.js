@@ -143,24 +143,11 @@ async function downloadPaper(cards,seed,word){
  pdf.save('NAUTILUS_varianta_'+seed+'_'+plan.tasks.length+'_papirova_stanoviste.pdf');
 }
 
-async function downloadTeam(n=12){
- await ready();
- const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
- const canvas=document.createElement('canvas');canvas.width=W*S;canvas.height=H*S;
- const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
- for(let i=0;i<2;i++){
-  const y=32+i*552,left=48,width=W-96;
-  ctx.fillStyle='#152a3a';ctx.font='bold 24px Arial,sans-serif';ctx.fillText('NAUTILUS – Týmový list',left,y+30);
-  ctx.font='15px Arial,sans-serif';ctx.fillText('Název týmu: __________________________   Číslo týmu: ______',left,y+76);
-  ctx.fillText('Startovní stanoviště: ______    Čas: ______    Chyby: ______',left,y+116);
-  ctx.font='bold 16px Arial,sans-serif';ctx.fillText('Tajenka – zapisujte znaky do správných políček',left,y+164);
-  const w=width/n;
-  for(let j=0;j<n;j++){ctx.strokeStyle='#40505a';ctx.strokeRect(left+j*w,y+190,w,54);ctx.font='12px Arial,sans-serif';ctx.fillStyle='#152a3a';ctx.fillText(String(j+1),left+j*w+5,y+204);}
-  ctx.font='14px Arial,sans-serif';ctx.fillText('Výpočty a poznámky:',left,y+285);
-  ctx.strokeStyle='#c1cbd0';for(let j=0;j<6;j++){ctx.beginPath();ctx.moveTo(left,y+310+j*31);ctx.lineTo(left+width,y+310+j*31);ctx.stroke();}
- }
- ctx.strokeStyle='#54646c';ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(20,H/2);ctx.lineTo(W-20,H/2);ctx.stroke();
- pdf.addImage(canvas,'PNG',0,0,210,297,undefined,'FAST');pdf.save('NAUTILUS_tymovy_list_'+n+'.pdf');
+async function downloadTeam(n=12,seed='0'){
+ // The team sheet has no formulas, so only jsPDF is needed.
+ if(!window.jspdf?.jsPDF)await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+ const {downloadTeamSheet}=await import(new URL('../shared/team-sheet.js?v=1',location.href).href);
+ downloadTeamSheet('nautilus',n,seed,window.jspdf.jsPDF);
 }
 
 async function downloadStations(n,tokens,QR){
