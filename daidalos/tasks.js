@@ -1,29 +1,73 @@
 
-/* Schematic geometric drawings, identical in mobile and print. Labels contain no hidden school counts. */
-function geometrySvg(kind){
- const line=(x1,y1,x2,y2,dash=false)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"'+(dash?' stroke-dasharray="4 3"':'')+'/>';
- const poly=(points)=>'<polygon points="'+points+'" fill="#f3f0e5"/>';
- const txt=(x,y,s)=>'<text x="'+x+'" y="'+y+'" stroke="none" fill="#26343c" font-size="12" font-family="Arial,sans-serif">'+s+'</text>';
- const right=(x,y)=>'<path d="M'+(x+10)+' '+y+' v-10 h-10" fill="none"/>';
+/* Identical, fully labelled geometry in the browser and in PDFs. */
+function geometrySvg(kind,formula){
+ const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]));
+ const values={};
+ for(const m of String(formula).matchAll(/(?:^|; )([a-z]) = ([^;]+)/g))values[m[1]]=m[2];
+ const val=(v,unit='cm')=>v+' = '+(values[v]??'? '+unit);
+ const ink='#34434a',accent='#a42e31';
+ const line=(x1,y1,x2,y2,style='')=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"'+(style==='dash'?' stroke-dasharray="5 4"':style==='target'?' stroke="'+accent+'" stroke-width="2.4"':style==='height'?' stroke="'+accent+'" stroke-width="2.2" stroke-dasharray="5 3"':'')+'/>';
+ const poly=points=>'<polygon points="'+points+'" fill="#f3f0e5"/>';
+ // Labels are drawn last, with a white outline, so neither the colored
+ // diagonal nor construction lines can obscure the numbers or letters.
+ const labels=[];
+ function label(x,y,s,anchor='middle',target=false,size=13){labels.push('<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-family="Arial,sans-serif" font-size="'+size+'" font-weight="'+(target?'700':'500')+'" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" fill="'+(target?accent:ink)+'">'+esc(s)+'</text>');}
+ function mark(x,y,dx=1,dy=-1){return '<path d="M'+(x+10*dx)+' '+y+' v'+(10*dy)+' h'+(-10*dx)+'" fill="none" stroke="'+ink+'" stroke-width="1.5"/>';}
  let b='';
  switch(kind){
- case 'hyp':case 'leg':
- b=poly('45,91 45,17 180,91')+right(45,91)+txt(32,105,'C')+txt(31,16,'A')+txt(185,101,'B')+txt(105,106,'a')+txt(29,55,'b')+txt(117,48,'c');break;
+ case 'hyp':case 'leg':{
+  b=poly('99,118 99,24 257,118')+mark(99,118);
+  if(kind==='hyp')b+=line(99,24,257,118,'target');else b+=line(99,24,99,118,'target');
+  label(87,22,'A','end');label(86,134,'C','end');label(264,134,'B','start');
+  label(178,143,val('a'));label(89,76,val('b'),'end',kind==='leg');label(189,56,val('c'),'start',kind==='hyp');break;}
+ case 'check':{
+  // Do not indicate whether the triangle is right-angled.
+  b=poly('79,119 143,24 275,119');
+  label(67,134,'C','end');label(143,17,'A');label(284,134,'B','start');
+  // Here c is the bottom edge (opposite C after the vertex permutation below).
+  // Vertices: A at left, B at right, C at top.
+  labels.length=0;label(67,134,'A','end');label(143,17,'C');label(284,134,'B','start');
+  label(104,62,val('b'),'end');label(218,61,val('a'),'start');label(177,143,val('c'));break;}
  case 'rect':case 'square':{
- const x=kind==='square'?137:184;b=poly('45,17 '+x+',17 '+x+',91 45,91')+line(45,91,x,17)+right(45,91)+txt((45+x)/2,105,'a')+txt(28,57,kind==='square'?'a':'b')+txt((45+x)/2+7,49,'u');break;}
- case 'ladder':
- b=line(45,10,45,91)+line(30,91,210,91)+line(45,17,173,91)+right(45,91)+txt(29,54,'v')+txt(109,106,'d')+txt(111,47,'L');for(let i=1;i<7;i++){const t=i/7,x=45+128*t,y=17+74*t;b+=line(x-4,y+6,x+4,y-6);}break;
- case 'iso':
- b=poly('31,91 118,13 205,91')+line(118,13,118,91,true)+right(118,91)+txt(111,105,'z')+txt(65,48,'r')+txt(168,48,'r')+txt(123,60,'v');break;
- case 'coords':
- b=line(12,65,219,65)+line(112,6,112,106)+txt(218,60,'x')+txt(117,13,'y')+line(45,86,184,86,true)+line(184,86,184,22,true)+line(45,86,184,22)+right(174,86)+txt(34,99,'A')+txt(190,22,'B')+txt(103,97,'Δx')+txt(189,57,'Δy')+'<circle cx="45" cy="86" r="2.8" fill="#26343c"/><circle cx="184" cy="22" r="2.8" fill="#26343c"/>';break;
- case 'cuboid':
- b=poly('37,92 156,92 156,37 37,37')+'<path d="M37 37 L83 13 H202 L156 37 M156 92 L202 68 V13 M37 92 L83 68 H202 M83 68 V13" fill="none"/>'+line(37,92,202,68,true)+line(37,92,202,13)+txt(95,105,'a')+txt(182,87,'b')+txt(209,43,'c')+txt(126,46,'u');break;
- case 'trap':
- b=poly('35,91 206,91 151,18 35,18')+line(151,18,151,91,true)+right(35,91)+txt(111,105,'a')+txt(90,13,'c')+txt(184,48,'r')+txt(135,58,'v');break;
+  const x1=kind==='square'?116:92,x2=kind==='square'?210:262,y1=24,y2=118;
+  b=poly(x1+','+y1+' '+x2+','+y1+' '+x2+','+y2+' '+x1+','+y2)+mark(x2,y2,-1,-1)+line(x1,y2,x2,y1,'target');
+  label((x1+x2)/2,142,val('a'));label(x1-11,74,val(kind==='square'?'a':'b'),'end');label((x1+x2)/2+17,62,val('u'),'start',true);break;}
+ case 'ladder':{
+  b='<path d="M92 13 V120 H291" fill="none" stroke-width="3"/>'+mark(92,120);
+  b+=line(92,28,246,120)+line(99,23,253,115);
+  for(let i=1;i<9;i++){const t=i/9;b+=line(92+154*t,28+92*t,99+154*t,23+92*t);}
+  b+=line(92,28,92,120,'target');
+  label(80,77,val('v','m'),'end',true);label(169,143,val('d','m'));label(187,58,val('L','m'),'start');break;}
+ case 'iso':{
+  b=poly('70,120 180,22 290,120')+line(180,22,180,120,'height')+mark(180,120);
+  // matching marks on equal legs and the two halves of the base
+  b+=line(118,65,132,78)+line(228,78,242,65)+line(125,115,125,125)+line(235,115,235,125);
+  label(115,61,val('r'),'end');label(245,61,val('r'),'start');
+  label(193,75,val('v'),'start',true);label(180,145,val('z'));break;}
+ case 'coords':{
+  const m=String(formula).match(/A = \(([^;]+); ([^)]+)\); B = \(([^;]+); ([^)]+)\)/);
+  if(!m)return '';
+  const [ax,ay,bx,by]=m.slice(1);
+  b=line(22,91,328,91)+line(170,8,170,151)+'<path d="M328 91 l-8 -4 v8 z M170 8 l-4 8 h8 z" fill="'+ink+'"/>';
+  b+=line(80,118,260,118,'dash')+line(260,118,260,39,'dash')+mark(260,118,-1,-1)+line(80,118,260,39,'target');
+  b+='<circle cx="80" cy="118" r="3" fill="'+ink+'"/><circle cx="260" cy="39" r="3" fill="'+ink+'"/>';
+  label(332,86,'x','start');label(180,13,'y','start');label(162,105,'0','end',false,11);
+  label(69,139,'A ('+ax+'; '+ay+')');label(272,29,'B ('+bx+'; '+by+')');label(184,134,'Δx');label(271,78,'Δy','start');label(137,63,'d = ?','middle',true);break;}
+ case 'cuboid':{
+  const A=[87,125],B=[235,125],C=[285,94],D=[137,94],E=[87,55],F=[235,55],G=[285,24],H=[137,24];
+  const edge=(p,q,style)=>line(...p,...q,style);
+  b=poly('87,55 235,55 235,125 87,125')+poly('87,55 137,24 285,24 235,55')+poly('235,55 285,24 285,94 235,125');
+  b+=edge(A,D,'dash')+edge(D,C,'dash')+edge(D,H,'dash')+edge(A,C,'dash')+edge(A,G,'target');
+  label(161,147,val('a'));label(273,125,val('b'),'start');label(297,60,val('c'),'start');label(179,75,val('u'),'middle',true);label(183,112,'d','middle',false,11);break;}
+ case 'trap':{
+  b=poly('71,120 294,120 236,25 71,25')+mark(71,120)+line(236,25,236,120,'height')+mark(236,120,1,-1);
+  label(154,18,val('c'));label(168,155,val('a'));label(278,69,val('r'),'start');label(222,78,val('v'),'end',true);
+  // Mark the horizontal difference without giving the result.
+  b+=line(236,128,294,128)+line(236,124,236,132)+line(294,124,294,132);
+  label(265,140,'a − c','middle',false,11);break;}
  default:return '';
  }
- return '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="114" viewBox="0 0 240 114" role="img" aria-label="Schematický geometrický nákres, není v měřítku" fill="none" stroke="#4c514b" stroke-width="1.5" stroke-linejoin="round">'+b+'</svg>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="171" viewBox="0 0 360 171" role="img" aria-label="Schematický geometrický nákres s rozměry" fill="none" stroke="'+ink+'" stroke-width="1.7" stroke-linejoin="round">'+b+labels.join('')+'</svg>';
 }
 
 /* DAIDALOS – deterministic Pythagorean theorem tasks */
@@ -55,10 +99,10 @@ function variantCards(seed,config=activeEnv){
   const round=' Zaokrouhlete na setiny centimetru.';
   switch(c.system){
    case 1:{
-    const S=sq(N)+sq(b);f='a = § cm; b = '+b+' cm';prompt='Vypočítejte délku přepony c.'+round;diagram='hyp';
+    const S=sq(N)+sq(b);f='a = § cm; b = '+b+' cm';prompt='Vypočítejte délku přepony c označené otazníkem.'+round;diagram='hyp';
     answers(root(S),N+b,S,'Přepona není součet délek odvěsen. Nejdříve sečtěte '+N+'² a '+b+'².','Výsledek '+S+' je druhá mocnina délky. Nezapomeňte odmocnit.');hyp(N,b);break;}
    case 2:{
-    const h=N+k,D=sq(h)-sq(N);f='a = § cm; c = '+h+' cm';prompt='Vypočítejte délku odvěsny b.'+round;diagram='leg';
+    const h=N+k,D=sq(h)-sq(N);f='a = § cm; c = '+h+' cm';prompt='Vypočítejte délku odvěsny b označené otazníkem.'+round;diagram='leg';
     answers(root(D),root(sq(h)+sq(N)),h-N,'Hledáte odvěsnu, nikoli přeponu. Od '+h+'² odečtěte '+N+'².','Rozdíl délek není délka odvěsny. Odečítejte jejich druhé mocniny a odmocněte.');leg(N,h);break;}
    case 3:{
     f='a = § cm; b = '+b+' cm';prompt='Pravý úhel je u vrcholu C. Který zápis správně vyjadřuje výpočet strany c?';diagram='hyp';
@@ -68,20 +112,20 @@ function variantCards(seed,config=activeEnv){
    case 4:{
     const yes=Number(seed)%2===0,A=yes?3*N:N,B=yes?4*N:N+1,C=yes?5*N:N+1,S=sq(A)+sq(B),H=sq(C);
     f=yes?'a = 3 · § cm; b = '+B+' cm; c = '+C+' cm':'a = § cm; b = '+B+' cm; c = '+C+' cm';
-    prompt='Rozhodněte, zda je trojúhelník s uvedenými stranami pravoúhlý. Vyberte správné zdůvodnění.';
+    prompt='Rozhodněte, zda je trojúhelník s uvedenými stranami pravoúhlý. Vyberte správné zdůvodnění.';diagram='check';
     correct=yes?'Ano; a² + b² = c²':'Ne; a² + b² > c²';
     wrong=yes?['Ne; a² + b² > c²','Ne; a² + b² < c²']:['Ano; a² + b² = c²','Ne; a² + b² < c²'];
     why=yes?['Sečtěte '+A+'² a '+B+'² a porovnejte s '+C+'². Součet není větší.','Sečtěte druhé mocniny kratších stran a porovnejte s '+C+'². Součet není menší.']:['Rovnost druhých mocnin neplatí. Sečtěte '+A+'² a '+B+'².','Porovnejte součet '+A+'² + '+B+'² s '+C+'². Součet nemůže být menší, když b = c.'];
     T('Nejdelší strana je kandidát na přeponu.','c = '+C+' cm');T('Porovnáme čtverce.',A+'² + '+B+'² = '+S+'; '+C+'² = '+H);break;}
    case 5:{
-    const S=sq(N)+sq(b);f='a = § cm; b = '+b+' cm';prompt='Obdélníková mozaika má uvedené rozměry. Vypočítejte úhlopříčku u.'+round;diagram='rect';
+    const S=sq(N)+sq(b);f='a = § cm; b = '+b+' cm';prompt='Obdélníková mozaika má uvedené rozměry. Vypočítejte délku úhlopříčky u.'+round;diagram='rect';
     answers(root(S),N+b,N*b,'Úhlopříčka je přepona, nikoli součet rozměrů. Použijte '+N+'² + '+b+'².','Součin rozměrů je obsah obdélníku, ne délka úhlopříčky.');hyp(N,b,'u');break;}
    case 6:{
     f='a = § cm';prompt='Vypočítejte úhlopříčku u čtverce.'+round;diagram='square';
     answers(root(2*sq(N)),2*N,N,'Dvě strany délky '+N+' cm tvoří odvěsny. Nestačí je sečíst.','Úhlopříčka není stejně dlouhá jako strana. Započítejte oba čtverce odvěsen.');
     T('Obě odvěsny mají délku a.','u² = a² + a² = 2a²');T('Dosadíme délku strany.','u² = 2 · '+N+'² = '+2*sq(N));T('Odmocníme.','u = '+N+'√(2) ≈ '+unit(root(2*sq(N))));break;}
    case 7:{
-    const h=N+k,D=sq(h)-sq(N);f='d = § m; L = '+h+' m';prompt='Žebřík délky L se opírá o svislou stěnu. Jeho pata je ve vzdálenosti d od stěny. Jak vysoko sahá? Na setiny m.';diagram='ladder';
+    const h=N+k,D=sq(h)-sq(N);f='d = § m; L = '+h+' m';prompt='Žebřík délky L se opírá o svislou stěnu. Jeho pata je ve vzdálenosti d od stěny. Vypočítejte výšku v, do které žebřík sahá. Zaokrouhlete na setiny metru.';diagram='ladder';
     answers(root(D),h-N,root(sq(h)+sq(N)),'Rozdíl délek není výška. Žebřík tvoří přeponu: odečtěte '+h+'² − '+N+'².','Žebřík je přepona, proto musíte čtverec vzdálenosti odečíst, ne přičíst.','m');
     T('Stěna a podlaha svírají pravý úhel.','L² = d² + v²');T('Vyjádříme výšku.','v² = '+h+'² − '+N+'² = '+D);T('Odmocníme.','v = √('+D+') ≈ '+unit(root(D),'m'));break;}
    case 8:{
@@ -90,7 +134,7 @@ function variantCards(seed,config=activeEnv){
     answers(root(D),root(sq(a)-sq(N)),root(sq(a)+sq(half)),'Výška půlí základnu. Od čtverce ramene odečtěte čtverec '+fmt(half)+', nikoli '+N+'.','Rameno je přepona vzniklého pravoúhlého trojúhelníku. Čtverce se odečítají.');
     T('Výška půlí základnu.','z/2 = '+fmt(half)+' cm');T('Použijeme Pythagorovu větu.','v² = r² − (z/2)²');T('Dosadíme a odmocníme.','v = √('+a+'² − ('+fmt(half)+')²) ≈ '+unit(root(D)));break;}
    case 9:{
-    const x=N+k,y=b+2,S=sq(x)+sq(y);f='A = (−§; −2); B = ('+k+'; '+b+')';prompt='Vypočítejte vzdálenost bodů A a B v jednotkách souřadnicové soustavy. Zaokrouhlete na setiny.';diagram='coords';
+    const x=N+k,y=b+2,S=sq(x)+sq(y);f='A = (−§; −2); B = ('+k+'; '+b+')';prompt='Vypočítejte vzdálenost d bodů A a B v jednotkách souřadnicové soustavy. Zaokrouhlete na setiny.';diagram='coords';
     answers(root(S),x+y,root(sq(k-N)+sq(y)),'Vzdálenost po přímce není součet vodorovné a svislé vzdálenosti.','Při výpočtu rozdílu x souřadnic odečítáte záporné číslo: '+k+' − (−'+N+').','j.');
     T('Vypočteme rozdíly souřadnic.','Δx = '+k+' − (−'+N+') = '+x+'; Δy = '+b+' − (−2) = '+y);T('Použijeme Pythagorovu větu.','d² = '+x+'² + '+y+'² = '+S);T('Odmocníme.','d = √('+S+') ≈ '+unit(root(S),'j.'));break;}
    case 10:{
@@ -102,12 +146,12 @@ function variantCards(seed,config=activeEnv){
     answers(root(D),a-N,D,'Stavitel odečetl délky místo jejich druhých mocnin. Použijte '+a+'² − '+N+'².','Spočítali jste b². Délku b získáte odmocněním rozdílu.');leg(N,a);break;}
    case 12:{
     const a=N+b,r=b+k,D=sq(r)-sq(b),v=root(D),R=(a+N)*v/2;
-    f='a = '+a+' cm; c = § cm; r = '+r+' cm';prompt='Pravoúhlý lichoběžník má rovnoběžné základny a, c a šikmé rameno r. Vypočítejte obsah S na setiny cm². Mezivýsledky nezaokrouhlujte.';diagram='trap';
+    f='a = '+a+' cm; c = § cm; r = '+r+' cm';prompt='Pravoúhlý lichoběžník má rovnoběžné základny a, c a šikmé rameno r. Vypočítejte obsah S lichoběžníku. Výsledek zaokrouhlete na setiny cm², mezivýsledky nezaokrouhlujte.';diagram='trap';
     answers(R,(a+N)*r/2,(a+N)*v,'Šikmé rameno není výška. Nejdříve určete výšku z rozdílu základen a ramene.','Obsah lichoběžníku je polovina součinu součtu základen a výšky. Chybí dělení dvěma.','cm²');
     T('Rozdíl základen je vodorovná odvěsna.','a − c = '+a+' − '+N+' = '+b+' cm');T('Výška je druhá odvěsna.','v² = '+r+'² − '+b+'² = '+D);T('Použijeme vzorec pro obsah.','S = (a + c) · v / 2');T('Dosadíme přesnou výšku bez předčasného zaokrouhlení.','S = ('+a+' + '+N+') · √('+D+') / 2 ≈ '+unit(R,'cm²'));break;}
   }
-  T('Výsledek',correct);c.formula=f.replace('§',String(N));c.prompt=prompt;c.steps=steps;c.diagram=diagram;c.diagramSvg=geometrySvg(diagram);
-  if(obs)c.observation={...obs,masked:f.replace('§','▢'),maskedPrompt:prompt};
+  T('Výsledek',correct);c.formula=f.replace('§',String(N));c.prompt=prompt;c.steps=steps;c.diagram=diagram;c.diagramSvg=geometrySvg(diagram,c.formula);
+  if(obs){const masked=f.replace('§','▢');c.observation={...obs,masked,maskedPrompt:prompt,maskedDiagramSvg:geometrySvg(diagram,masked)};}
   let j=0;for(const opt of c.options){if(opt.correct)opt.answer=correct;else{opt.answer=wrong[j];out[opt.to].answer=wrong[j];out[opt.to].explanation=why[j++];}}
   if(new Set(c.options.map(o=>o.answer)).size!==3||!f.includes('§'))throw Error('Neplatné možnosti');
  }
