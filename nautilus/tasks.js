@@ -38,7 +38,7 @@ function variantCards(seed,config=activeEnv){
   case 3:{
    const D=d+h;
    f='§ '+F(h,D);prompt='Převeďte smíšené číslo na jeden zlomek v základním tvaru.';
-   const R=q(N*D+h,D);result(R,q(N+h,D),q(N*D-h,D),'Celou část nejprve vynásobte jmenovatelem, teprve potom přičtěte čitatele.','Čitatel zlomkové části se přičítá, nikoli odečítá.');
+   const R=q(N*D+h,D);result(R,q(N+h,D),q(N*D+h,D+1),'Celou část nejprve vynásobte jmenovatelem, teprve potom přičtěte čitatele.','Jmenovatel zlomku při převodu smíšeného čísla neměníme.');
    T('Celé číslo vyjádříme jako zlomek se stejným jmenovatelem.',N+' = '+raw(N*D,D));T('Sečteme čitatele.',F(N*D+' + '+h,D));break;}
   case 4:{
    const D=2*d,E=3*d,L=lcm(D,E),A=q(N,D),B=q(h,E),R=add(A,B);
@@ -46,20 +46,20 @@ function variantCards(seed,config=activeEnv){
    result(R,q(N+h,D+E),q(N+h,L),'Jmenovatele nesčítejte. Použijte společný jmenovatel.','Po rozšíření na společný jmenovatel se musí změnit i čitatelé.');
    T('Společný jmenovatel je '+L+'.',raw(N*(L/D),L)+' + '+raw(h*(L/E),L));T('Sečteme čitatele.',F(N*(L/D)+' + '+h*(L/E),L));break;}
   case 5:{
-   const D=2*d,E=3*d,L=lcm(D,E),A=q(N,D),B=q(h,E),R=sub(A,B);
-   f=F('§',D)+' − '+raw(h,E);prompt='Odečtěte zlomky. Výsledek uveďte v základním tvaru.';
-   result(R,add(A,B),q(N+h,L),'Druhý zlomek se odečítá.','Nejdříve oba zlomky rozšiřte, potom odečtěte nové čitatele.');
-   T('Rozšíříme oba zlomky na společný jmenovatel '+L+'.',raw(N*(L/D),L)+' − '+raw(h*(L/E),L));T('Odečteme čitatele.',F(N*(L/D)+' − '+h*(L/E),L));break;}
+   const D=2*d,E=3*d,L=lcm(D,E),sign=Number(seed)%2?-1:1,A=q(sign*N,D),B=q(h,E),R=sub(A,B);
+   f=(sign<0?'−':'')+F('§',D)+' − '+raw(h,E);prompt='Odečtěte zlomky. Výsledek uveďte v základním tvaru.';
+   result(R,add(A,B),q(sign*N*(L/D)-h,L),'Druhý zlomek se odečítá.','Také druhý čitatel se při rozšíření na společný jmenovatel musí vynásobit dvěma.');
+   T('Rozšíříme oba zlomky na společný jmenovatel '+L+'.',raw(sign*N*(L/D),L)+' − '+raw(h*(L/E),L));T('Odečteme čitatele.',F(nstr(sign*N*(L/D))+' − '+h*(L/E),L));break;}
   case 6:{
    const D=k*d,E=k*a,B=k*h,A=q(N,D),C=q(B,E),R=mul(A,C);
-   f=F('§',D)+' · '+raw(B,E);prompt='Vynásobte zlomky a podle možnosti krátíte před násobením. Výsledek uveďte v základním tvaru.';
-   result(R,q(N+B,D*E),q(N*B,D+E),'Čitatele násobíme, nikoli sčítáme.','Jmenovatele také násobíme, nikoli sčítáme.');
+   f=F('§',D)+' · '+raw(B,E);prompt='Vynásobte zlomky a podle možnosti kraťte před násobením. Výsledek uveďte v základním tvaru.';
+   result(R,q(N,D*E),q(N*B,D+E),'Při násobení čitatelů nesmíte vynechat čitatel druhého zlomku.','Jmenovatele také násobíme, nikoli sčítáme.');
    const g=gcd(N,E),j=gcd(B,D);
    T('Zkrátíme křížem: '+N+' a '+E+' číslem '+g+', '+B+' a '+D+' číslem '+j+'.',raw(N/g,D/j)+' · '+raw(B/j,E/g));T('Vynásobíme zbývající čitatele a jmenovatele.',F(N/g+' · '+B/j,D/j+' · '+E/g));break;}
   case 7:{
    const D=d+2,E=d+3,B=1,A=q(N,D),C=q(B,E),R=div(A,C);
    f=F('§',D)+' : '+raw(B,E);prompt='Vydělte zlomky. Výsledek uveďte v základním tvaru.';
-   result(R,mul(A,C),q(D*E,N+1),'Při dělení násobíme převráceným druhým zlomkem.','První zlomek zůstává beze změny. Převrací se pouze dělitel.');
+   result(R,mul(A,C),A,'Při dělení násobíme převráceným druhým zlomkem.','Dělení zlomkem nemůžeme vynechat. Vynásobte první zlomek převráceným druhým.');
    T('Převedeme dělení na násobení převráceným zlomkem.',raw(N,D)+' · '+raw(E,B));T('Vynásobíme čitatele a jmenovatele.',F(N+' · '+E,D+' · '+B));break;}
   case 8:{
    const D=d+2,E=D+1,A=q(N*D+h,D),B=q(k*E+1,E),R=add(A,B);
@@ -69,7 +69,7 @@ function variantCards(seed,config=activeEnv){
   case 9:{
    const D=d+2,E=d+3,A=q(N,D),B=q(1,E),R=div(A,B);
    f=F(F('§',D),raw(1,E));prompt='Zjednodušte složený zlomek. Výsledek uveďte v základním tvaru.';
-   result(R,mul(A,B),div(B,A),'Hlavní zlomková čára znamená dělení, nikoli násobení.','Dělíme horní zlomek dolním, ne obráceně.');
+   result(R,mul(A,B),A,'Hlavní zlomková čára znamená dělení, nikoli násobení.','Dolní zlomek nelze vynechat. Horní zlomek vydělte dolním.');
    T('Hlavní zlomkovou čáru nahradíme dělením.',raw(N,D)+' : '+raw(1,E));T('Násobíme převráceným druhým zlomkem.',raw(N,D)+' · '+E);break;}
   case 10:{
    const D=2*d,E=3*d,L=lcm(D,E),A=q(N,D),B=q(h,E),C=q(1,k+3),S=add(A,B),R=div(S,C);
