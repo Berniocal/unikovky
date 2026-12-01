@@ -22,7 +22,17 @@ function header(ctx,game,c,seed,width,t){
  label(ctx,title,87,42,size,true,t.accent);
  label(ctx,c.parent?'Chybná odpověď':c.category,87,57,12,false);
 }
-async function card(game,c,incoming,seed,count,tex,mathImage){
+// All choices write to the same position; two distinct decoys prevent
+// copying a single reward from each card without choosing an answer.
+function optionRewards(c,word,seed){
+ const position=c.position||c.system,letter=Array.from(word)[position-1];
+ if(!letter||c.options.length!==3||c.options.filter(o=>o.correct).length!==1)throw Error('Neplatná tajenka na stanovišti '+c.id);
+ const pool=Array.from(/^[0-9]$/.test(letter)?'0123456789':'ABCDEFGHIJKLMNOPQRSTUVWXYZ').filter(x=>x!==letter);
+ let z=(Math.imul(position,0x9e3779b9)^Number(seed)^0x43ac91ef)>>>0;
+ const draw=()=>{z=(Math.imul(z,1664525)+1013904223)>>>0;return pool.splice(z%pool.length,1)[0];};
+ return c.options.map(o=>({position,letter:o.correct?letter:draw()}));
+}
+async function card(game,c,word,seed,count,tex,mathImage){
  const t=themes[game],width=W-2*M,canvas=document.createElement('canvas');canvas.width=width*S;canvas.height=850*S;
  const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,850);
  header(ctx,game,c,seed,width,t);
@@ -33,32 +43,31 @@ async function card(game,c,incoming,seed,count,tex,mathImage){
   text('Zvolili jste:',14,true);
   await formula(c.answer,19);
   text(c.explanation,15);
+  text('Chybný znak tajenky škrtněte. Po novém výpočtu jej nahraďte znakem u zvolené odpovědi.',13);
   y+=3;box(ctx,left,y,available,34,t.light,t.accent,7);
   label(ctx,'← Vraťte se na stanoviště '+no(c.parent)+' a opravte výpočet.',left+12,y+23,16,true,t.accent);y+=39;
  }else{
-  const prev=incoming[c.id];
-  box(ctx,left,y,available,78,t.light,null,8);
-  box(ctx,left+8,y+8,132,62,'#fff',t.accent,6);
-  label(ctx,'TAJENKA',left+18,y+23,10,true,t.accent);
-  label(ctx,prev.letter+'  →  '+prev.position,left+18,y+53,25,true,t.accent);
-  const x=left+153,max=available-163;
-  let ty=textBlock(ctx,'Přicházíte ze stanoviště '+no(prev.from)+'? Zapište znak do uvedeného políčka.',x,y+5,max,13,true,t.accent);
-  ty=textBlock(ctx,'Pokud zde začínáte, znak nezapisujte. Po návratu na svůj start po '+count+' správných úlohách zapište poslední znak a ukončete hru.',x,ty+3,max,12);
-  if(ty>y+75)throw Error('Pokyny se nevejdou na kartičku.');
-  y+=88;
+  const rewards=optionRewards(c,word,seed);
+  text('Vyberte odpověď, zapište její znak do tajenky a přejděte na uvedené stanoviště.',13);
+  text('Po návratu na vlastní start s vyplněnou tajenkou hru ukončete.',12,false,'#53636b');
   if(c.observation){text(c.observation.question,15,true,t.accent);text('Za označený symbol dosaďte zjištěný počet.',13);}
   text(c.observation?.maskedPrompt||c.prompt,15);
   await formula(c.observation?.masked||c.formula,20);
   for(let i=0;i<c.options.length;i++){
-   const opt=c.options[i],m=await mathImage(tex(opt.answer),available-210,19);
-   const h=Math.max(42,m.height+14);
+   const opt=c.options[i],m=await mathImage(tex(opt.answer),available-305,19);
+   const h=Math.max(52,m.height+14);
    box(ctx,left,y,available,h,'#fff',t.accent,7);
    box(ctx,left+5,y+5,35,h-10,t.light,null,5);
    ctx.textAlign='center';label(ctx,'ABC'[i],left+22.5,y+h/2+6,17,true,t.accent);ctx.textAlign='left';
    ctx.drawImage(m.img,left+51,y+(h-m.height)/2,m.width,m.height);
-   const destX=left+available-135;
-   box(ctx,destX,y+5,130,h-10,t.light,null,5);
-   ctx.textAlign='center';label(ctx,'→ Stanoviště '+no(opt.to),destX+65,y+h/2+5,14,true,t.accent);ctx.textAlign='left';
+   const destX=left+available-146, rewardX=destX-116, reward=rewards[i];
+   box(ctx,rewardX,y+5,110,h-10,t.light,null,5);
+   box(ctx,destX,y+5,141,h-10,t.light,null,5);
+   ctx.textAlign='center';
+   label(ctx,'TAJENKA',rewardX+55,y+h/2-7,10,true,t.accent);
+   label(ctx,reward.letter+' → '+reward.position,rewardX+55,y+h/2+13,18,true,t.accent);
+   label(ctx,'→ Stanoviště '+no(opt.to),destX+70.5,y+h/2+5,14,true,t.accent);
+   ctx.textAlign='left';
    y+=h+7;
   }
  }
@@ -66,6 +75,7 @@ async function card(game,c,incoming,seed,count,tex,mathImage){
  return {canvas,height:Math.ceil(y+4)};
 }
 export async function downloadStationCards(game,plan,seed,jsPDF,tex,mathImage){
+ const word=Array(plan.tasks.length);for(const r of Object.values(plan.incoming))word[r.position-1]=r.letter;if(word.some(x=>!x)||word.join('').length!==plan.tasks.length)throw Error('Neúplná tajenka.');
  const t=themes[game];if(!t)throw Error('Neznámá hra.');
  const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  pdf.setProperties({title:t.title+' – papírová stanoviště – varianta '+seed});
@@ -78,7 +88,7 @@ export async function downloadStationCards(game,plan,seed,jsPDF,tex,mathImage){
   const canvas=document.createElement('canvas');canvas.width=W*S;canvas.height=H*S;
   const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
   for(let i=0;i<group.length;i++){
-   const block=await card(game,group[i],plan.incoming,seed,tasks.length,tex,mathImage),y=top+i*(slot+gap);
+   const block=await card(game,group[i],word.join(''),seed,tasks.length,tex,mathImage),y=top+i*(slot+gap);
    const ratio=Math.min(1,(slot-14)/block.height),w=width*ratio,h=block.height*ratio;
    ctx.drawImage(block.canvas,0,0,block.canvas.width,block.height*S,M+(width-w)/2,y+7,w,h);
    ctx.strokeStyle='#9da9ad';ctx.lineWidth=.9;ctx.setLineDash([6,4]);ctx.strokeRect(M-5,y,width+10,slot);ctx.setLineDash([]);
