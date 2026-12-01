@@ -53,8 +53,9 @@ async function exercise(c,solved){
  if(c.observation){y=textBlock(ctx,c.observation.question,0,y,width,14,'bold')+4;if(solved)y=textBlock(ctx,'Zjištěný počet: '+c.observation.count,0,y,width,14)+5;else y=textBlock(ctx,'Za označený symbol dosaďte zjištěný počet.',0,y,width,13)+5;}
  y=textBlock(ctx,c.observation&&!solved?(c.observation.maskedPrompt||c.prompt):c.prompt,0,y,width,14)+7;
  const draw=async(f,em=18,x=0)=>{const m=await mathImage(f,width-x,em);ctx.drawImage(m.img,x,y,m.width,m.height);y+=m.height+8;};
- if(c.diagramSvg){const {diagramImage}=await import(new URL('../shared/station-cards.js?v=4',location.href).href);const d=await diagramImage(c.diagramSvg,220);ctx.drawImage(d.img,0,y,d.width,d.height);y+=d.height+6;}
- await draw(tex(c.observation&&!solved?c.observation.masked:c.formula),19);
+ const picture=c.observation&&!solved?c.observation.maskedDiagramSvg:c.diagramSvg;
+ if(picture){const {diagramImage}=await import(new URL('../shared/station-cards.js?v=5',location.href).href);const d=await diagramImage(picture,330);ctx.drawImage(d.img,(width-d.width)/2,y,d.width,d.height);y+=d.height+6;}
+ else await draw(tex(c.observation&&!solved?c.observation.masked:c.formula),19);
  if(solved){
   for(const step of solution(c)){y=textBlock(ctx,step.label,0,y,width,13,'normal','#465661')+3;await draw(step.formula,17,12);}
  }else{
@@ -96,7 +97,7 @@ function paperPlan(cards,word){
 const stationNo=n=>String(n).padStart(2,'0');
 async function downloadPaper(cards,seed,word){
  const plan=paperPlan(cards,word);await ready();
- const {downloadStationCards}=await import(new URL('../shared/station-cards.js?v=4',location.href).href);
+ const {downloadStationCards}=await import(new URL('../shared/station-cards.js?v=5',location.href).href);
  await downloadStationCards('daidalos',plan,seed,window.jspdf.jsPDF,tex,mathImage);
 }
 
