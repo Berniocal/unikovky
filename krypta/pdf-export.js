@@ -175,7 +175,7 @@ async function downloadPaper(cards,seed,word){
 async function downloadTeam(n=12,seed='0'){
  // The team sheet has no formulas, so only jsPDF is needed.
  if(!window.jspdf?.jsPDF)await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
- const {downloadTeamSheet}=await import(new URL('../shared/team-sheet.js?v=1',location.href).href);
+ const {downloadTeamSheet}=await import(new URL('../shared/team-sheet.js?v=2',location.href).href);
  downloadTeamSheet('krypta',n,seed,window.jspdf.jsPDF);
 }
 
