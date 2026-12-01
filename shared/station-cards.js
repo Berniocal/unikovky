@@ -27,7 +27,7 @@ function header(ctx,game,c,seed,width,t){
 function optionRewards(c,word,seed){
  const position=c.position||c.system,letter=Array.from(word)[position-1];
  if(!letter||c.options.length!==3||c.options.filter(o=>o.correct).length!==1)throw Error('Neplatná tajenka na stanovišti '+c.id);
- const pool=Array.from(/^[0-9]$/.test(letter)?'0123456789':'ABCDEFGHIJKLMNOPQRSTUVWXYZ').filter(x=>x!==letter);
+ const pool=Array.from(/^[0-9]$/.test(letter)?'0123456789':/^[ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]$/.test(letter)?'ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ':'ABCDEFGHIJKLMNOPQRSTUVWXYZ').filter(x=>x!==letter);
  let z=(Math.imul(position,0x9e3779b9)^Number(seed)^0x43ac91ef)>>>0;
  const draw=()=>{z=(Math.imul(z,1664525)+1013904223)>>>0;return pool.splice(z%pool.length,1)[0];};
  return c.options.map(o=>({position,letter:o.correct?letter:draw()}));
@@ -54,7 +54,7 @@ async function card(game,c,word,seed,count,tex,mathImage){
   text(c.observation?.maskedPrompt||c.prompt,15);
   await formula(c.observation?.masked||c.formula,20);
   for(let i=0;i<c.options.length;i++){
-   const opt=c.options[i],m=await mathImage(tex(opt.answer),available-305,19);
+   const opt=c.options[i],m=await mathImage(tex(opt.answer),available-324,19);
    const h=Math.max(52,m.height+14);
    box(ctx,left,y,available,h,'#fff',t.accent,7);
    box(ctx,left+5,y+5,35,h-10,t.light,null,5);
