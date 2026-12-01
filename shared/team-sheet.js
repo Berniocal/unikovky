@@ -3,7 +3,8 @@ const W=794,H=1123,S=3;
 const themes={
  alfa:{title:'ALFA',subtitle:'Únik z vesmírné stanice',journal:'Letový deník',accent:'#36566f',light:'#edf3f7'},
  krypta:{title:'KRYPTA',subtitle:'Tajemství podzemního trezoru',journal:'Deník průzkumníků',accent:'#76562f',light:'#f5f0e7'},
- nautilus:{title:'NAUTILUS',subtitle:'Tajemství potopené lodi',journal:'Potápěčský deník',accent:'#28686b',light:'#edf5f4'}
+ nautilus:{title:'NAUTILUS',subtitle:'Tajemství potopené lodi',journal:'Potápěčský deník',accent:'#28686b',light:'#edf5f4'},
+ daidalos:{title:'DAIDALOS',subtitle:'Únik z antického labyrintu',journal:'Deník labyrintu',accent:'#846237',light:'#f6f1e5'}
 };
 function line(ctx,x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
 function path(ctx,points,close=false){ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));if(close)ctx.closePath();ctx.stroke();}
@@ -32,6 +33,13 @@ function illustration(ctx,game,x,y,t){
   for(let j=0;j<6;j++){const a=j*Math.PI/3;line(ctx,95+5*Math.cos(a),48+5*Math.sin(a),95+14*Math.cos(a),48+14*Math.sin(a));}
   for(let j=0;j<5;j++){const a=Math.PI+j*Math.PI/4;line(ctx,95+35*Math.cos(a),47+35*Math.sin(a),95+46*Math.cos(a),47+46*Math.sin(a));}
   line(ctx,5,72,187,72);
+ }else if(game==='daidalos'){
+  // Original line drawing of an ancient labyrinth and columned gate.
+  path(ctx,[[8,75],[8,7],[181,7],[181,75],[8,75]]);
+  path(ctx,[[18,65],[18,17],[72,17],[72,30],[37,30],[37,49],[72,49],[72,65],[52,65]]);
+  path(ctx,[[83,17],[83,65],[108,65],[108,43],[95,43],[95,29],[122,29],[122,17],[171,17],[171,65],[139,65],[139,52],[159,52],[159,30],[140,30]]);
+  path(ctx,[[119,65],[119,53],[127,53],[127,65]]);
+  path(ctx,[[19,78],[19,70],[34,70],[34,78]]);line(ctx,13,78,40,78);
  }else{
   // Sunken ship with portholes, deck and seabed.
   for(const [a,b,r] of [[21,15,3],[30,5,5],[153,13,4],[166,4,2],[178,23,5]])circle(ctx,a,b,r);
@@ -73,6 +81,8 @@ export function renderTeamSheet(game,n=12,seed='0'){
    for(let j=0;j<3;j++){ctx.beginPath();ctx.ellipse(right-62,y+48,115+j*15,38+j*7,-.23,0,Math.PI*2);ctx.stroke();}
   }else if(game==='krypta'){
    for(let row=0;row<5;row++){const yy=y+row*19;line(ctx,right-255,yy,right,yy);for(let col=0;col<5;col++){const xx=right-250+col*58+(row%2)*29;line(ctx,xx,yy,xx,yy+19);}}
+  }else if(game==='daidalos'){
+   for(let j=0;j<5;j++){ctx.strokeRect(right-255+j*12,y+5+j*8,245-j*22,80-j*13);}
   }else{
    for(let row=0;row<4;row++){ctx.beginPath();const yy=y+15+row*21;ctx.moveTo(right-246,yy);for(let x=right-246;x<=right;x+=4)ctx.lineTo(x,yy+4*Math.sin((x-right)/17+row*.7));ctx.stroke();}
   }
