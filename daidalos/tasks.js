@@ -3,7 +3,7 @@
 function geometrySvg(kind,formula){
  const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]));
  const values={};
- for(const m of String(formula).matchAll(/(?:^|; )([a-z]) = ([^;]+)/g))values[m[1]]=m[2];
+ for(const m of String(formula).matchAll(/(?:^|; )([a-zA-Z]) = ([^;]+)/g))values[m[1]]=m[2];
  const val=(v,unit='cm')=>v+' = '+(values[v]??'? '+unit);
  const ink='#34434a',accent='#a42e31';
  const line=(x1,y1,x2,y2,style='')=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"'+(style==='dash'?' stroke-dasharray="5 4"':style==='target'?' stroke="'+accent+'" stroke-width="2.4"':style==='height'?' stroke="'+accent+'" stroke-width="2.2" stroke-dasharray="5 3"':'')+'/>';
@@ -12,7 +12,10 @@ function geometrySvg(kind,formula){
  // diagonal nor construction lines can obscure the numbers or letters.
  const labels=[];
  function label(x,y,s,anchor='middle',target=false,size=13){labels.push('<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-family="Arial,sans-serif" font-size="'+size+'" font-weight="'+(target?'700':'500')+'" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke fill" fill="'+(target?accent:ink)+'">'+esc(s)+'</text>');}
- function mark(x,y,dx=1,dy=-1){return '<path d="M'+(x+10*dx)+' '+y+' v'+(10*dy)+' h'+(-10*dx)+'" fill="none" stroke="'+ink+'" stroke-width="1.5"/>';}
+ function mark(x,y,dx=1,dy=-1){
+  const r=15,sweep=dx*dy>0?1:0;
+  return '<path d="M'+(x+r*dx)+' '+y+' A'+r+' '+r+' 0 0 '+sweep+' '+x+' '+(y+r*dy)+'" fill="none" stroke="'+ink+'" stroke-width="1.5"/><circle cx="'+(x+6.6*dx)+'" cy="'+(y+6.6*dy)+'" r="1.8" fill="'+ink+'" stroke="none"/>';
+ }
  let b='';
  switch(kind){
  case 'hyp':case 'leg':{
@@ -47,12 +50,37 @@ function geometrySvg(kind,formula){
  case 'coords':{
   const m=String(formula).match(/A = \(([^;]+); ([^)]+)\); B = \(([^;]+); ([^)]+)\)/);
   if(!m)return '';
-  const [ax,ay,bx,by]=m.slice(1);
-  b=line(22,91,328,91)+line(170,8,170,151)+'<path d="M328 91 l-8 -4 v8 z M170 8 l-4 8 h8 z" fill="'+ink+'"/>';
-  b+=line(80,118,260,118,'dash')+line(260,118,260,39,'dash')+mark(260,118,-1,-1)+line(80,118,260,39,'target');
-  b+='<circle cx="80" cy="118" r="3" fill="'+ink+'"/><circle cx="260" cy="39" r="3" fill="'+ink+'"/>';
-  label(332,86,'x','start');label(180,13,'y','start');label(162,105,'0','end',false,11);
-  label(69,139,'A ('+ax+'; '+ay+')');label(272,29,'B ('+bx+'; '+by+')');label(184,134,'Δx');label(271,78,'Δy','start');label(137,63,'d = ?','middle',true);break;}
+  const [ax,ay,bx,by]=m.slice(1),hidden=ax.includes('▢');
+  const num=s=>Number(s.replace('−','-')),A=hidden?null:[num(ax),num(ay)],B=[num(bx),num(by)];
+  // Same physical scale on both axes. With a masked coordinate, do not
+  // plot A (its location would disclose the school count).
+  const xs=A?[A[0],B[0],0]:[B[0],0,-4],ys=A?[A[1],B[1],0]:[-2,B[1],0];
+  const xmin=Math.min(...xs)-2,xmax=Math.max(...xs)+2,ymin=Math.min(...ys)-2,ymax=Math.max(...ys)+2;
+  const scale=Math.min(300/(xmax-xmin),126/(ymax-ymin)),cx=180-(xmin+xmax)*scale/2,cy=84+(ymin+ymax)*scale/2;
+  const X=x=>cx+x*scale,Y=y=>cy-y*scale;
+  // Unit grid for all ordinary variants. Large school counts require
+  // coarser labelled spacing so that the grid remains readable.
+  const gridStep=scale>=5?1:scale>=2?5:scale>=.6?10:scale>=.2?50:100;
+  const gridLine=(x1,y1,x2,y2)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#d7dce0" stroke-width=".7"/>';
+  for(let x=Math.ceil(xmin/gridStep)*gridStep;x<=xmax;x+=gridStep)b+=gridLine(X(x),Y(ymin),X(x),Y(ymax));
+  for(let y=Math.ceil(ymin/gridStep)*gridStep;y<=ymax;y+=gridStep)b+=gridLine(X(xmin),Y(y),X(xmax),Y(y));
+  b+=line(X(xmin),Y(0),X(xmax)+5,Y(0))+line(X(0),Y(ymin),X(0),Y(ymax)-5);
+  b+='<path d="M'+(X(xmax)+5)+' '+Y(0)+' l-6 -3 v6 z M'+X(0)+' '+(Y(ymax)-5)+' l-3 6 h6 z" fill="'+ink+'"/>';
+  const tickStep=gridStep===1?(scale>=16?1:2):gridStep;
+  for(let x=Math.ceil(xmin/tickStep)*tickStep;x<=xmax;x+=tickStep)if(x!==0){b+=line(X(x),Y(0)-2,X(x),Y(0)+2);label(X(x),Y(0)+11,String(x).replace('-','−'),'middle',false,8);}
+  for(let y=Math.ceil(ymin/tickStep)*tickStep;y<=ymax;y+=tickStep)if(y!==0){b+=line(X(0)-2,Y(y),X(0)+2,Y(y));if(scale>=2||y%Math.max(1,gridStep*2)===0)label(X(0)-5,Y(y)+3,String(y).replace('-','−'),'end',false,8);}
+  label(X(xmax)+8,Y(0)-5,'x','start',false,11);label(X(0)+7,Y(ymax)-5,'y','start',false,11);label(X(0)-5,Y(0)+11,'0','end',false,8);
+  const point=(x,y)=>'<circle cx="'+X(x)+'" cy="'+Y(y)+'" r="3" fill="'+ink+'" stroke="none"/>';
+  b+=point(...B);
+  label(Math.min(350,X(B[0])+6),Math.max(13,Y(B[1])-7),'B','start',false,12);
+  if(A){
+   b+=line(X(A[0]),Y(A[1]),X(B[0]),Y(B[1]),'target')+point(...A);
+   label(Math.max(10,X(A[0])-6),Y(A[1])+13,'A','end',false,12);
+  }
+  // Coordinates printed separately, so a student can still solve the
+  // problem when A is not plotted or a large value needs a coarse grid.
+  label(180,164,'A ('+ax+'; '+ay+')     B ('+bx+'; '+by+')','middle',false,13);
+  break;}
  case 'cuboid':{
   const A=[87,125],B=[235,125],C=[285,94],D=[137,94],E=[87,55],F=[235,55],G=[285,24],H=[137,24];
   const edge=(p,q,style)=>line(...p,...q,style);
@@ -60,11 +88,10 @@ function geometrySvg(kind,formula){
   b+=edge(A,D,'dash')+edge(D,C,'dash')+edge(D,H,'dash')+edge(A,C,'dash')+edge(A,G,'target');
   label(161,147,val('a'));label(273,125,val('b'),'start');label(297,60,val('c'),'start');label(179,75,val('u'),'middle',true);label(183,112,'d','middle',false,11);break;}
  case 'trap':{
-  b=poly('71,120 294,120 236,25 71,25')+mark(71,120)+line(236,25,236,120,'height')+mark(236,120,1,-1);
-  label(154,18,val('c'));label(168,155,val('a'));label(278,69,val('r'),'start');label(222,78,val('v'),'end',true);
-  // Mark the horizontal difference without giving the result.
-  b+=line(236,128,294,128)+line(236,124,236,132)+line(294,124,294,132);
-  label(265,140,'a − c','middle',false,11);break;}
+  // No construction line, difference of bases or other solution hint.
+  b=poly('71,120 294,120 236,25 71,25')+mark(71,120)+mark(71,25,1,1);
+  label(154,18,val('c'));label(180,144,val('a'));label(278,69,val('r'),'start');
+  break;}
  default:return '';
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="171" viewBox="0 0 360 171" role="img" aria-label="Schematický geometrický nákres s rozměry" fill="none" stroke="'+ink+'" stroke-width="1.7" stroke-linejoin="round">'+b+labels.join('')+'</svg>';
@@ -78,7 +105,7 @@ function variantCards(seed,config=activeEnv){
   let z=(Number(seed)^Math.imul(c.system,0x9e3779b9))>>>0;
   const rand=()=>{z=(z+0x6D2B79F5)>>>0;let t=z;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
   const ri=(a,b)=>a+Math.floor(rand()*(b-a+1)),obs=assigned[c.system],N=obs?.count??ri(3,12),b=ri(4,12),k=ri(2,7);
-  let f,prompt,correct,wrong,why,steps=[],diagram;
+  let f,prompt,correct,wrong,why,steps=[],diagram,markedValue=N;
   const T=(label,formula)=>steps.push({label,formula});
   function answers(r,w1,w2,e1,e2,u='cm'){
    if(![r,w1,w2].every(Number.isFinite)||new Set([r,w1,w2].map(fmt)).size!==3)throw Error('Shodné možnosti '+seed+' / '+c.system+' / '+N);
@@ -110,8 +137,9 @@ function variantCards(seed,config=activeEnv){
     why=['Pythagorova věta pracuje s druhými mocninami odvěsen, ne s jejich délkami. Umocněte '+N+' a '+b+'.','Součet čtverců dává c². Pro délku c je nutná odmocnina.'];
     T('Přepona je proti pravému úhlu C.','c² = a² + b²');T('Odmocníme obě strany rovnice.',correct);break;}
    case 4:{
-    const yes=Number(seed)%2===0,A=yes?3*N:N,B=yes?4*N:N+1,C=yes?5*N:N+1,S=sq(A)+sq(B),H=sq(C);
-    f=yes?'a = 3 · § cm; b = '+B+' cm; c = '+C+' cm':'a = § cm; b = '+B+' cm; c = '+C+' cm';
+    const yes=Number(seed)%2===0,A=yes&&!obs?3*N:N,B=yes?(obs?3*N/4:4*N):N+1,C=yes?(obs?5*N/4:5*N):N+1,S=sq(A)+sq(B),H=sq(C);
+    markedValue=A;
+    f='a = § cm; b = '+fmt(B)+' cm; c = '+fmt(C)+' cm';
     prompt='Rozhodněte, zda je trojúhelník s uvedenými stranami pravoúhlý. Vyberte správné zdůvodnění.';diagram='check';
     correct=yes?'Ano; a² + b² = c²':'Ne; a² + b² > c²';
     wrong=yes?['Ne; a² + b² > c²','Ne; a² + b² < c²']:['Ano; a² + b² = c²','Ne; a² + b² < c²'];
@@ -150,7 +178,7 @@ function variantCards(seed,config=activeEnv){
     answers(R,(a+N)*r/2,(a+N)*v,'Šikmé rameno není výška. Nejdříve určete výšku z rozdílu základen a ramene.','Obsah lichoběžníku je polovina součinu součtu základen a výšky. Chybí dělení dvěma.','cm²');
     T('Rozdíl základen je vodorovná odvěsna.','a − c = '+a+' − '+N+' = '+b+' cm');T('Výška je druhá odvěsna.','v² = '+r+'² − '+b+'² = '+D);T('Použijeme vzorec pro obsah.','S = (a + c) · v / 2');T('Dosadíme přesnou výšku bez předčasného zaokrouhlení.','S = ('+a+' + '+N+') · √('+D+') / 2 ≈ '+unit(R,'cm²'));break;}
   }
-  T('Výsledek',correct);c.formula=f.replace('§',String(N));c.prompt=prompt;c.steps=steps;c.diagram=diagram;c.diagramSvg=geometrySvg(diagram,c.formula);
+  T('Výsledek',correct);c.formula=f.replace('§',fmt(markedValue));c.prompt=prompt;c.steps=steps;c.diagram=diagram;c.diagramSvg=geometrySvg(diagram,c.formula);
   if(obs){const masked=f.replace('§','▢');c.observation={...obs,masked,maskedPrompt:prompt,maskedDiagramSvg:geometrySvg(diagram,masked)};}
   let j=0;for(const opt of c.options){if(opt.correct)opt.answer=correct;else{opt.answer=wrong[j];out[opt.to].answer=wrong[j];out[opt.to].explanation=why[j++];}}
   if(new Set(c.options.map(o=>o.answer)).size!==3||!f.includes('§'))throw Error('Neplatné možnosti');
