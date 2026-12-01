@@ -35,7 +35,7 @@ function optionRewards(c,word,seed){
 export async function diagramImage(svg,max=240){
  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
  try{const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Nákres nelze načíst.'));img.src=url;});
- const width=Math.min(max,240),height=width*114/240;return {img,width,height};
+ const w=Number(img.naturalWidth)||240,h=Number(img.naturalHeight)||114;const width=Math.min(max,w),height=width*h/w;return {img,width,height};
  }finally{URL.revokeObjectURL(url);}
 }
 async function card(game,c,word,seed,count,tex,mathImage){
@@ -57,8 +57,9 @@ async function card(game,c,word,seed,count,tex,mathImage){
   text('Vyberte odpověď, zapište její znak do tajenky a přejděte na uvedené stanoviště.',13);
   if(c.observation){text(c.observation.question,15,true,t.accent);text('Za označený symbol dosaďte zjištěný počet.',13);}
   text(c.observation?.maskedPrompt||c.prompt,15);
-  if(c.diagramSvg){const d=await diagramImage(c.diagramSvg,210);ctx.drawImage(d.img,left+(available-d.width)/2,y,d.width,d.height);y+=d.height+4;}
-  await formula(c.observation?.masked||c.formula,20);
+  const picture=c.observation?.maskedDiagramSvg||c.diagramSvg;
+  if(picture){const d=await diagramImage(picture,300);ctx.drawImage(d.img,left+(available-d.width)/2,y,d.width,d.height);y+=d.height+4;}
+  else await formula(c.observation?.masked||c.formula,20);
   for(let i=0;i<c.options.length;i++){
    const opt=c.options[i],m=await mathImage(tex(opt.answer),available-324,19);
    const h=Math.max(52,m.height+14);
