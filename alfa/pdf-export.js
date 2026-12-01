@@ -4,7 +4,7 @@
 const SUP='¹²³⁴⁵⁶';
 function tex(s){
  return String(s).replace(/[¹²³⁴⁵⁶]/g,c=>'^{' +(SUP.indexOf(c)+1)+'}')
- .replace(/−/g,'-').replace(/≠/g,'\\ne ').replace(/□/g,'\\square ')
+ .replace(/−/g,'-').replace(/≠/g,'\\ne ').replace(/□/g,'\\square ').replace(/▢/g,'\\boxed{\\ ?\\ }')
  .replace(/(\d+)\/(\d+)/g,'\\frac{$1}{$2}').replace(/ a zároveň /g,'\\quad\\land\\quad ')
  .replace(/ nebo /g,'\\quad\\lor\\quad ').replace(/ \(([a-z]) libovolné\)/g,'\\quad($1\\ \\text{libovolné})')
  .replace(/;/g,';\\quad ').replace(/ : /g,'\\mathbin{:} ');
@@ -130,9 +130,10 @@ async function exercise(c,solved){
  const width=W-2*M,canvas=document.createElement('canvas');canvas.width=width*S;canvas.height=1600*S;
  const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,1600);
  let y=textBlock(ctx,c.system+'. '+c.title+' – '+c.category,0,0,width,16,'bold','#115c60')+5;
- y=textBlock(ctx,c.prompt,0,y,width,14)+7;
+ if(c.observation){y=textBlock(ctx,c.observation.question,0,y,width,14,'bold')+4;if(solved)y=textBlock(ctx,'Zjištěný počet: '+c.observation.count,0,y,width,14)+5;else y=textBlock(ctx,'Za označený symbol dosaďte zjištěný počet.',0,y,width,13)+5;}
+ y=textBlock(ctx,c.observation&&!solved?(c.observation.maskedPrompt||c.prompt):c.prompt,0,y,width,14)+7;
  const draw=async(f,em=18,x=0)=>{const m=await mathImage(f,width-x,em);ctx.drawImage(m.img,x,y,m.width,m.height);y+=m.height+8;};
- await draw(tex(c.formula),19);
+ await draw(tex(c.observation&&!solved?c.observation.masked:c.formula),19);
  if(solved){
   for(const step of solution(c)){y=textBlock(ctx,step.label,0,y,width,13,'normal','#465661')+3;await draw(step.formula,17,12);}
  }else{
