@@ -175,7 +175,7 @@ function paperPlan(cards,word){
 const stationNo=n=>String(n).padStart(2,'0');
 async function downloadPaper(cards,seed,word){
  const plan=paperPlan(cards,word);await ready();
- const {downloadStationCards}=await import(new URL('../shared/station-cards.js?v=2',location.href).href);
+ const {downloadStationCards}=await import(new URL('../shared/station-cards.js?v=3',location.href).href);
  await downloadStationCards('alfa',plan,seed,window.jspdf.jsPDF,tex,mathImage);
 }
 
