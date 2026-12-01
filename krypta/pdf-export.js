@@ -120,56 +120,10 @@ function paperPlan(cards,word){
  return {all,tasks,incoming};
 }
 const stationNo=n=>String(n).padStart(2,'0');
-async function printCard(c,incoming,seed,count){
- const width=W-2*M,canvas=document.createElement('canvas');canvas.width=width*S;canvas.height=600*S;
- const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,600);
- ctx.fillStyle='#f0f3f4';ctx.fillRect(0,0,width,43);
- ctx.font='bold 24px Arial,sans-serif';ctx.fillStyle='#152a3a';ctx.fillText('Stanoviště '+stationNo(c.id),13,29);
- ctx.font='12px Arial,sans-serif';ctx.textAlign='right';ctx.fillText('KRYPTA  /  varianta '+seed,width-13,28);ctx.textAlign='left';
- const left=14,available=width-2*left;let y=53;
- const text=(t,size=14,weight='normal',color='#1c2933')=>{y=textBlock(ctx,t,left,y,available,size,weight,color)+4;};
- const math=async(f,em=18)=>{const m=await mathImage(f,available,em);ctx.drawImage(m.img,left,y,m.width,m.height);y+=m.height+6;};
- if(c.parent){
-  text('Chybná odpověď',16,'bold','#8b3c23');
-  await math(tex(c.answer));
-  text(c.explanation,15);
-  y+=4;text('Vraťte se na stanoviště '+stationNo(c.parent)+'.',17,'bold');
-  text('Opravte výpočet a zvolte jinou odpověď.',13);
- }else{
-  const prev=incoming[c.id];
-  text('Pokud přicházíte ze stanoviště '+stationNo(prev.from)+': zapište do tajenky '+prev.letter+' na místo '+prev.position+'.',14,'bold','#115c60');
-  text('Na startu tento pokyn přeskočte. Po návratu na start po '+count+' úlohách hru ukončete.',12);
-  text(c.title+' – '+c.category,15,'bold');
-  if(c.observation){text(c.observation.question,14,'bold');text('Za označený symbol dosaďte zjištěný počet na papíře.',13);}
-  text(c.observation?.maskedPrompt||c.prompt,14);
-  await math(tex(c.observation?.masked||c.formula),19);
-  for(let i=0;i<c.options.length;i++){
-   const opt=c.options[i],m=await mathImage(tex(opt.answer),available-185,16);
-   ctx.font='bold 14px Arial,sans-serif';ctx.fillStyle='#152a3a';ctx.fillText('ABC'[i]+')',left,y+15);ctx.drawImage(m.img,left+27,y,m.width,m.height);
-   ctx.font='bold 15px Arial,sans-serif';ctx.textAlign='right';ctx.fillText('→ stanoviště '+stationNo(opt.to),width-left,y+15);ctx.textAlign='left';y+=Math.max(22,m.height+6);
-  }
- }
- if(y>590)throw Error('Text stanoviště '+c.id+' je příliš dlouhý.');
- return {canvas,height:Math.ceil(y+9)};
-}
 async function downloadPaper(cards,seed,word){
  const plan=paperPlan(cards,word);await ready();
- const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
- pdf.setProperties({title:'KRYPTA – papírová stanoviště – varianta '+seed});
- const top=25,bottom=25,gap=10,slot=(H-top-bottom-2*gap)/3,width=W-2*M;
- for(let i=0;i<plan.all.length;i+=3){
-  const canvas=document.createElement('canvas');canvas.width=W*S;canvas.height=H*S;
-  const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-  for(let j=0;j<3;j++){
-   const c=plan.all[i+j],block=await printCard(c,plan.incoming,seed,plan.tasks.length),y=top+j*(slot+gap);
-   const ratio=Math.min(1,(slot-8)/block.height),w=width*ratio,h=block.height*ratio;
-   ctx.drawImage(block.canvas,0,0,block.canvas.width,block.height*S,M+(width-w)/2,y+4,w,h);
-   ctx.strokeStyle='#52636a';ctx.lineWidth=1;ctx.setLineDash([6,4]);ctx.strokeRect(M-5,y,width+10,slot);ctx.setLineDash([]);
-  }
-  ctx.fillStyle='#52636a';ctx.font='11px Arial,sans-serif';ctx.textAlign='right';ctx.fillText('KRYPTA · '+seed+' · '+(i/3+1)+'/'+plan.tasks.length,W-M,H-8);
-  if(i)pdf.addPage();pdf.addImage(canvas,'PNG',0,0,210,297,undefined,'FAST');
- }
- pdf.save('KRYPTA_varianta_'+seed+'_'+plan.tasks.length+'_papirova_stanoviste.pdf');
+ const {downloadStationCards}=await import(new URL('../shared/station-cards.js?v=1',location.href).href);
+ await downloadStationCards('krypta',plan,seed,window.jspdf.jsPDF,tex,mathImage);
 }
 
 async function downloadTeam(n=12,seed='0'){
