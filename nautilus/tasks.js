@@ -27,7 +27,7 @@ function variantCards(seed,config=activeEnv){
   case 2:{
    const A=observation?N: N*k, D=A*(d+1);
    // School count is the actual numerator; for ordinary sets choose a nontrivial common factor and varying reduced numerator.
-   const g=observation?gcd(A,D):k,den=observation?D:k*(N+d);
+   const den=observation?D:k*(N+d);
    f=raw(A,den).replace('{'+A+'}','{§}');prompt='Zapište zlomek v základním tvaru.';
    const G=gcd(A,den),R=q(A,den);
    // First distractor divides only numerator (if gcd=1, use a spurious division); second divides only denominator.
@@ -57,7 +57,7 @@ function variantCards(seed,config=activeEnv){
    const g=gcd(N,E),j=gcd(B,D);
    T('Zkrátíme křížem: '+N+' a '+E+' číslem '+g+', '+B+' a '+D+' číslem '+j+'.',raw(N/g,D/j)+' · '+raw(B/j,E/g));T('Vynásobíme zbývající čitatele a jmenovatele.',F(N/g+' · '+B/j,D/j+' · '+E/g));break;}
   case 7:{
-   const D=d+2,E=d+3,B=1,A=q(N,D),C=q(B,E),R=div(A,C);
+   const D=d+2,E=2*d+1,B=2,A=q(N,D),C=q(B,E),R=div(A,C);
    f=F('§',D)+' : '+raw(B,E);prompt='Vydělte zlomky. Výsledek uveďte v základním tvaru.';
    result(R,mul(A,C),A,'Při dělení násobíme převráceným druhým zlomkem.','Dělení zlomkem nemůžeme vynechat. Vynásobte první zlomek převráceným druhým.');
    T('Převedeme dělení na násobení převráceným zlomkem.',raw(N,D)+' · '+raw(E,B));T('Vynásobíme čitatele a jmenovatele.',F(N+' · '+E,D+' · '+B));break;}
@@ -67,15 +67,17 @@ function variantCards(seed,config=activeEnv){
    result(R,add(q(N+h,D),B),add(A,q(k+1,E)),'Při převodu prvního smíšeného čísla násobte celou část jmenovatelem.','Při převodu druhého smíšeného čísla násobte celou část jmenovatelem.');
    T('Převedeme smíšená čísla na zlomky.',raw(N*D+h,D)+' + '+raw(k*E+1,E));T('Rozšíříme na společný jmenovatel.',raw((N*D+h)*E,D*E)+' + '+raw((k*E+1)*D,D*E));T('Sečteme čitatele.',F((N*D+h)*E+' + '+(k*E+1)*D,D*E));break;}
   case 9:{
-   const D=d+2,E=d+3,A=q(N,D),B=q(1,E),R=div(A,B);
-   f=F(F('§',D),raw(1,E));prompt='Zjednodušte složený zlomek. Výsledek uveďte v základním tvaru.';
+   const D=d+2,E=2*d+1,A=q(N,D),B=q(2,E),R=div(A,B);
+   f=F(F('§',D),raw(2,E));prompt='Zjednodušte složený zlomek. Výsledek uveďte v základním tvaru.';
    result(R,mul(A,B),A,'Hlavní zlomková čára znamená dělení, nikoli násobení.','Dolní zlomek nelze vynechat. Horní zlomek vydělte dolním.');
-   T('Hlavní zlomkovou čáru nahradíme dělením.',raw(N,D)+' : '+raw(1,E));T('Násobíme převráceným druhým zlomkem.',raw(N,D)+' · '+E);break;}
+   T('Hlavní zlomkovou čáru nahradíme dělením.',raw(N,D)+' : '+raw(2,E));T('Násobíme převráceným druhým zlomkem.',raw(N,D)+' · '+raw(E,2));break;}
   case 10:{
-   const D=2*d,E=3*d,L=lcm(D,E),A=q(N,D),B=q(h,E),C=q(1,k+3),S=add(A,B),R=div(S,C);
-   f=F(F('§',D)+' + '+raw(h,E),raw(1,k+3));prompt='Nejprve upravte čitatele složeného zlomku, poté vypočítejte jeho hodnotu.';
-   result(R,mul(S,C),div(q(N+h,D+E),C),'Hlavní zlomková čára je dělení; dolní zlomek převraťte.','V čitateli musíte použít společný jmenovatel, nikoli sčítat jmenovatele.');
-   T('Sečteme zlomky v čitateli po rozšíření.',raw(N*(L/D),L)+' + '+raw(h*(L/E),L)+' = '+show(S));T('Hlavní zlomkovou čáru nahradíme dělením.',show(S)+' : '+show(C));T('Násobíme převráceným zlomkem.',show(S)+' · '+(k+3));break;}
+   const D=2*d,E=3*d,L=lcm(D,E),A=q(N,D),B=q(h,E),U=q(3,4),V=q(1,k+3),C=sub(U,V),S=add(A,B),R=div(S,C);
+   f=F(F('§',D)+' + '+raw(h,E),show(U)+' − '+show(V));prompt='Nejprve upravte čitatele i jmenovatele složeného zlomku, poté vypočítejte jeho hodnotu.';
+   result(R,mul(S,C),div(S,add(U,V)),'Hlavní zlomková čára je dělení; dolní zlomek převraťte.','Ve jmenovateli zlomky odečítejte, nikoli sčítejte.');
+   T('Sečteme zlomky v čitateli po rozšíření.',raw(N*(L/D),L)+' + '+raw(h*(L/E),L)+' = '+show(S));
+   const M=lcm(U[1],V[1]);T('Ve jmenovateli odečteme po rozšíření.',raw(U[0]*(M/U[1]),M)+' − '+raw(V[0]*(M/V[1]),M)+' = '+show(C));
+   T('Hlavní zlomkovou čáru nahradíme dělením.',show(S)+' : '+show(C));T('Násobíme převráceným zlomkem.',show(S)+' · '+raw(C[1],C[0]));break;}
   case 11:{
    const D=d+2,A=q(N,D),B=q(1,2),C=q(2,3),J=q(1,6),P=mul(B,C),R=sub(add(A,P),J);
    f=F('§',D)+' + '+show(B)+' · '+show(C)+' − '+show(J);prompt='Vypočítejte výraz. Dodržte přednost početních operací.';
