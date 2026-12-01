@@ -100,16 +100,43 @@ function geometrySvg(kind,formula){
 /* DAIDALOS – deterministic Pythagorean theorem tasks */
 const baseCards={"1":{"id":1,"parent":13},"2":{"id":2,"parent":11},"3":{"id":3,"parent":18},"4":{"id":4,"system":2,"title":"Tajná chodba","category":"Výpočet odvěsny","options":[{"to":13,"correct":true},{"to":7,"correct":false},{"to":28,"correct":false}]},"5":{"id":5,"system":7,"title":"Žebřík k ochozu","category":"Slovní úloha","options":[{"to":33,"correct":false},{"to":16,"correct":true},{"to":12,"correct":false}]},"6":{"id":6,"parent":13},"7":{"id":7,"parent":4},"8":{"id":8,"parent":32},"9":{"id":9,"parent":18},"10":{"id":10,"system":6,"title":"Čtvercová dlaždice","category":"Úhlopříčka čtverce","options":[{"to":30,"correct":false},{"to":36,"correct":false},{"to":5,"correct":true}]},"11":{"id":11,"system":4,"title":"Pravý úhel","category":"Obrácená Pythagorova věta","options":[{"to":21,"correct":false},{"to":32,"correct":true},{"to":2,"correct":false}]},"12":{"id":12,"parent":5},"13":{"id":13,"system":3,"title":"Geometrický nápis","category":"Sestavení vztahu","options":[{"to":6,"correct":false},{"to":11,"correct":true},{"to":1,"correct":false}]},"14":{"id":14,"system":12,"title":"Poslední brána","category":"Obsah lichoběžníku","options":[{"to":34,"correct":true},{"to":19,"correct":false},{"to":25,"correct":false}]},"15":{"id":15,"parent":16},"16":{"id":16,"system":8,"title":"Trojúhelníkový štít","category":"Výška rovnoramenného trojúhelníku","options":[{"to":18,"correct":true},{"to":15,"correct":false},{"to":20,"correct":false}]},"17":{"id":17,"parent":32},"18":{"id":18,"system":9,"title":"Mapa labyrintu","category":"Vzdálenost bodů","options":[{"to":3,"correct":false},{"to":9,"correct":false},{"to":23,"correct":true}]},"19":{"id":19,"parent":14},"20":{"id":20,"parent":16},"21":{"id":21,"parent":11},"22":{"id":22,"parent":23},"23":{"id":23,"system":10,"title":"Kamenná truhla","category":"Úhlopříčka kvádru","options":[{"to":26,"correct":false},{"to":22,"correct":false},{"to":35,"correct":true}]},"24":{"id":24,"parent":35},"25":{"id":25,"parent":14},"26":{"id":26,"parent":23},"27":{"id":27,"parent":34},"28":{"id":28,"parent":4},"29":{"id":29,"parent":34},"30":{"id":30,"parent":10},"31":{"id":31,"parent":35},"32":{"id":32,"system":5,"title":"Mozaiková síň","category":"Úhlopříčka obdélníku","options":[{"to":8,"correct":false},{"to":17,"correct":false},{"to":10,"correct":true}]},"33":{"id":33,"parent":5},"34":{"id":34,"system":1,"title":"Kamenný průchod","category":"Výpočet přepony","options":[{"to":29,"correct":false},{"to":4,"correct":true},{"to":27,"correct":false}]},"35":{"id":35,"system":11,"title":"Chybný plán","category":"Oprava chyby","options":[{"to":31,"correct":false},{"to":24,"correct":false},{"to":14,"correct":true}]},"36":{"id":36,"parent":10}};
 function variantCards(seed,config=activeEnv){
- const assigned=envAssignments(seed,config),out=JSON.parse(JSON.stringify(baseCards)),sq=x=>x*x,root=Math.sqrt,fmt=x=>String(Number(x.toFixed(2))).replace('.',','),fixed=x=>Number(x).toFixed(2).replace('.',','),unit=(x,u='cm')=>fixed(x)+' '+u;
+ const assigned=envAssignments(seed,config),out=JSON.parse(JSON.stringify(baseCards)),sq=x=>x*x,root=Math.sqrt,fmt=x=>String(Number(x.toFixed(2))).replace('.',','),fixed=(x,p=2)=>Number(x).toFixed(p).replace('.',',');
  for(const c of Object.values(out).filter(c=>c.system)){
   let z=(Number(seed)^Math.imul(c.system,0x9e3779b9))>>>0;
   const rand=()=>{z=(z+0x6D2B79F5)>>>0;let t=z;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
-  const ri=(a,b)=>a+Math.floor(rand()*(b-a+1)),obs=assigned[c.system],N=obs?.count??ri(3,12),b=ri(4,12),k=ri(2,7);
-  let f,prompt,correct,wrong,why,steps=[],diagram,markedValue=N;
+  const ri=(a,b)=>a+Math.floor(rand()*(b-a+1)),obs=assigned[c.system];
+  let N=obs?.count??ri(3,12),b=ri(4,12),k=ri(2,7);
+  // Whole-number triples for selected exercises, unless a school count is given.
+  if(!obs&&[1,7,11].includes(c.system)){
+   const triples=[[3,4,5],[5,12,13],[6,8,10],[8,15,17],[9,12,15],[7,24,25],[12,16,20]];
+   const [a,d,h]=triples[ri(0,triples.length-1)];N=ri(0,1)?a:d;b=N===a?d:a;k=h-N;
+  }
+  let f,prompt,correct,wrong,why,steps=[],diagram,markedValue=N,precision=2;
+  const unit=(x,u='cm')=>fixed(x,precision)+' '+u;
   const T=(label,formula)=>steps.push({label,formula});
-  function answers(r,w1,w2,e1,e2,u='cm'){
-   if(![r,w1,w2].every(Number.isFinite)||new Set([r,w1,w2].map(fixed)).size!==3)throw Error('Shodné možnosti '+seed+' / '+c.system+' / '+N);
-   correct=unit(r,u);wrong=[unit(w1,u),unit(w2,u)];why=[e1,e2];
+  function answers(r,w1,w2,e1,e2,u='cm',alternatives=[]){
+   if(!Number.isFinite(r))throw Error('Neplatný výsledek');
+   const pool=[[w1,e1],[w2,e2],...alternatives].filter(([v])=>Number.isFinite(v)&&v>0);
+   // All choices must have the same zero/nonzero pattern in the fractional
+   // digits; otherwise round all choices to whole units. If that merges
+   // choices, try another explicitly modelled student error.
+   const signature=v=>fixed(v,2).split(',')[1].replace(/[1-9]/g,'x');
+   let best=null;
+   for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++){
+    const vals=[r,pool[i][0],pool[j][0]],sig=vals.map(signature);
+    const p=sig[0]!=='00'&&sig.every(v=>v===sig[0])?2:0;
+    if(new Set(vals.map(v=>fixed(v,p))).size!==3||vals.some(v=>Number(fixed(v,p).replace(',','.'))<=0))continue;
+    const score=(i===0?0:1)+(j===1?0:1)+(i+j)/100;
+    if(!best||score<best.score)best={p,i,j,score};
+   }
+   if(!best)throw Error('Nejednoznačné zaokrouhlení '+seed+' / '+c.system+' / '+N);
+   precision=best.p;const {i,j}=best;
+   correct=unit(r,u);wrong=[unit(pool[i][0],u),unit(pool[j][0],u)];why=[pool[i][1],pool[j][1]];
+   if(precision===0){
+    const target=u==='cm'?'celé centimetry':u==='m'?'celé metry':u==='cm²'?'celé cm²':'celé jednotky';
+    prompt=prompt.replace(/Zaokrouhlete na setiny(?: centimetru| metru)?\./,'Zaokrouhlete na '+target+'.')
+     .replace(/Výsledek zaokrouhlete na setiny cm²/,'Výsledek zaokrouhlete na celé cm²');
+   }
   }
   function hyp(a,b,v='c'){
    const S=sq(a)+sq(b);
@@ -127,10 +154,10 @@ function variantCards(seed,config=activeEnv){
   switch(c.system){
    case 1:{
     const S=sq(N)+sq(b);f='a = § cm; b = '+b+' cm';prompt='Vypočítejte délku přepony c označené otazníkem.'+round;diagram='hyp';
-    answers(root(S),N+b,S,'Přepona není součet délek odvěsen. Nejdříve sečtěte '+N+'² a '+b+'².','Výsledek '+S+' je druhá mocnina délky. Nezapomeňte odmocnit.');hyp(N,b);break;}
+    answers(root(S),N+b,root(Math.abs(sq(N)-sq(b))),'Přepona není součet délek odvěsen. Nejdříve sečtěte '+N+'² a '+b+'².','Při výpočtu přepony se čtverce odvěsen sčítají, nikoli odečítají.','cm',[[Math.abs(N-b),'Odečetli jste délky odvěsen namísto použití Pythagorovy věty.'],[root(N+b),'Odmocnili jste součet délek místo součtu jejich čtverců. Před sčítáním obě délky umocněte.']]);hyp(N,b);break;}
    case 2:{
     const h=N+k,D=sq(h)-sq(N);f='a = § cm; c = '+h+' cm';prompt='Vypočítejte délku odvěsny b označené otazníkem.'+round;diagram='leg';
-    answers(root(D),root(sq(h)+sq(N)),h-N,'Hledáte odvěsnu, nikoli přeponu. Od '+h+'² odečtěte '+N+'².','Rozdíl délek není délka odvěsny. Odečítejte jejich druhé mocniny a odmocněte.');leg(N,h);break;}
+    answers(root(D),root(sq(h)+sq(N)),h-N,'Hledáte odvěsnu, nikoli přeponu. Od '+h+'² odečtěte '+N+'².','Rozdíl délek není délka odvěsny. Odečítejte jejich druhé mocniny a odmocněte.','cm',[[h+N,'Sečetli jste délky namísto odečtení jejich druhých mocnin.'],[root(h+N),'Odmocnili jste součet délek. Nejprve umocněte obě délky a jejich čtverce odečtěte.']]);leg(N,h);break;}
    case 3:{
     f='a = § cm; b = '+b+' cm';prompt='Pravý úhel je u vrcholu C. Který zápis správně vyjadřuje výpočet strany c?';diagram='hyp';
     correct='c = √('+N+'² + '+b+'²)';wrong=['c = √('+N+' + '+b+')','c = '+N+'² + '+b+'²'];
@@ -147,35 +174,35 @@ function variantCards(seed,config=activeEnv){
     T('Nejdelší strana je kandidát na přeponu.','c = '+C+' cm');T('Porovnáme čtverce.',A+'² + '+B+'² = '+S+'; '+C+'² = '+H);break;}
    case 5:{
     const S=sq(N)+sq(b);f='a = § cm; b = '+b+' cm';prompt='Obdélníková mozaika má uvedené rozměry. Vypočítejte délku úhlopříčky u.'+round;diagram='rect';
-    answers(root(S),N+b,N*b,'Úhlopříčka je přepona, nikoli součet rozměrů. Použijte '+N+'² + '+b+'².','Součin rozměrů je obsah obdélníku, ne délka úhlopříčky.');hyp(N,b,'u');break;}
+    answers(root(S),N+b,root(Math.abs(sq(N)-sq(b))),'Úhlopříčka je přepona, nikoli součet rozměrů. Použijte '+N+'² + '+b+'².','Úhlopříčka je přepona. Čtverce rozměrů se sčítají, nikoli odečítají.','cm',[[Math.abs(N-b),'Odečetli jste délky stran místo výpočtu přepony.'],[root(N+b),'Odmocnili jste součet stran, ale každou stranu je nutné nejprve umocnit.']]);hyp(N,b,'u');break;}
    case 6:{
     f='a = § cm';prompt='Vypočítejte úhlopříčku u čtverce.'+round;diagram='square';
-    answers(root(2*sq(N)),2*N,N,'Dvě strany délky '+N+' cm tvoří odvěsny. Nestačí je sečíst.','Úhlopříčka není stejně dlouhá jako strana. Započítejte oba čtverce odvěsen.');
+    answers(root(2*sq(N)),2*N,N,'Dvě strany délky '+N+' cm tvoří odvěsny. Nestačí je sečíst.','Úhlopříčka není stejně dlouhá jako strana. Započítejte oba čtverce odvěsen.','cm',[[4*N,'Vypočítali jste obvod čtverce místo úhlopříčky.']]);
     T('Obě odvěsny mají délku a.','u² = a² + a² = 2a²');T('Dosadíme délku strany.','u² = 2 · '+N+'² = '+2*sq(N));T('Odmocníme.','u = '+N+'√(2) ≈ '+unit(root(2*sq(N))));break;}
    case 7:{
     const h=N+k,D=sq(h)-sq(N);f='d = § m; L = '+h+' m';prompt='Žebřík délky L se opírá o svislou stěnu. Jeho pata je ve vzdálenosti d od stěny. Vypočítejte výšku v, do které žebřík sahá. Zaokrouhlete na setiny metru.';diagram='ladder';
-    answers(root(D),h-N,root(sq(h)+sq(N)),'Rozdíl délek není výška. Žebřík tvoří přeponu: odečtěte '+h+'² − '+N+'².','Žebřík je přepona, proto musíte čtverec vzdálenosti odečíst, ne přičíst.','m');
+    answers(root(D),h-N,root(sq(h)+sq(N)),'Rozdíl délek není výška. Žebřík tvoří přeponu: odečtěte '+h+'² − '+N+'².','Žebřík je přepona, proto musíte čtverec vzdálenosti odečíst, ne přičíst.','m',[[h+N,'Sečetli jste délku žebříku a vzdálenost od stěny. Použijte rozdíl jejich čtverců.'],[root(h+N),'Odmocnili jste součet délek místo rozdílu čtverců.']]);
     T('Stěna a podlaha svírají pravý úhel.','L² = d² + v²');T('Vyjádříme výšku.','v² = '+h+'² − '+N+'² = '+D);T('Odmocníme.','v = √('+D+') ≈ '+unit(root(D),'m'));break;}
    case 8:{
     const a=N+k,half=N/2,D=sq(a)-sq(half);
     f='z = § cm; r = '+a+' cm';prompt='Rovnoramenný trojúhelník má základnu z a rameno r. Vypočítejte výšku v na základnu.'+round;diagram='iso';
-    answers(root(D),root(sq(a)-sq(N)),root(sq(a)+sq(half)),'Výška půlí základnu. Od čtverce ramene odečtěte čtverec '+fmt(half)+', nikoli '+N+'.','Rameno je přepona vzniklého pravoúhlého trojúhelníku. Čtverce se odečítají.');
+    answers(root(D),root(sq(a)-sq(N)),root(sq(a)+sq(half)),'Výška půlí základnu. Od čtverce ramene odečtěte čtverec '+fmt(half)+', nikoli '+N+'.','Rameno je přepona vzniklého pravoúhlého trojúhelníku. Čtverce se odečítají.','cm',[[a+half,'Sečetli jste délku ramene a poloviny základny namísto použití Pythagorovy věty.'],[a-half,'Odečetli jste délku poloviny základny od ramene místo rozdílu jejich čtverců.'],[a-N,'Odečetli jste od ramene celou základnu namísto použití poloviny základny v Pythagorově větě.'],[a+N,'Sečetli jste délku ramene a celé základny namísto výpočtu výšky.'],[root(sq(a)+sq(N)),'Použili jste celou základnu a navíc čtverce sečetli. Výška půlí základnu a je odvěsnou.']]);
     T('Výška půlí základnu.','z/2 = '+fmt(half)+' cm');T('Použijeme Pythagorovu větu.','v² = r² − (z/2)²');T('Dosadíme a odmocníme.','v = √('+a+'² − ('+fmt(half)+')²) ≈ '+unit(root(D)));break;}
    case 9:{
     const x=N+k,y=b+2,S=sq(x)+sq(y);f='A = (−§; −2); B = ('+k+'; '+b+')';prompt='Vypočítejte vzdálenost d bodů A a B v jednotkách souřadnicové soustavy. Zaokrouhlete na setiny.';diagram='coords';
-    answers(root(S),x+y,root(sq(k-N)+sq(y)),'Vzdálenost po přímce není součet vodorovné a svislé vzdálenosti.','Při výpočtu rozdílu x souřadnic odečítáte záporné číslo: '+k+' − (−'+N+').','j.');
+    answers(root(S),x+y,root(sq(k-N)+sq(y)),'Vzdálenost po přímce není součet vodorovné a svislé vzdálenosti.','Při výpočtu rozdílu x souřadnic odečítáte záporné číslo: '+k+' − (−'+N+').','j.',[[x,'Započítali jste pouze vodorovnou vzdálenost. Použijte i svislý rozdíl.'],[y,'Započítali jste pouze svislou vzdálenost. Použijte i vodorovný rozdíl.'],[root(x+y),'Odmocnili jste součet rozdílů souřadnic bez jejich umocnění.']]);
     T('Vypočteme rozdíly souřadnic.','Δx = '+k+' − (−'+N+') = '+x+'; Δy = '+b+' − (−2) = '+y);T('Použijeme Pythagorovu větu.','d² = '+x+'² + '+y+'² = '+S);T('Odmocníme.','d = √('+S+') ≈ '+unit(root(S),'j.'));break;}
    case 10:{
     const h=k+4,S=sq(N)+sq(b),D=S+sq(h);f='a = § cm; b = '+b+' cm; c = '+h+' cm';prompt='Vypočítejte délku tělesové úhlopříčky u kvádru.'+round;diagram='cuboid';
-    answers(root(D),root(S),root(S)+h,'Spočítali jste jen úhlopříčku podstavy. Přidejte čtverec výšky '+h+' cm.','Úhlopříčka podstavy a výška jsou odvěsny dalšího trojúhelníku, nikoli délky k prostému sečtení.');
+    answers(root(D),root(S),root(S)+h,'Spočítali jste jen úhlopříčku podstavy. Přidejte čtverec výšky '+h+' cm.','Úhlopříčka podstavy a výška jsou odvěsny dalšího trojúhelníku, nikoli délky k prostému sečtení.','cm',[[root(sq(b)+sq(h)),'Spočítali jste pouze úhlopříčku boční stěny. Je nutné započítat i třetí rozměr.'],[N+b+h,'Sečetli jste tři hrany namísto použití Pythagorovy věty.'],[root(N+b+h),'Odmocnili jste součet hran bez jejich umocnění.']]);
     T('Nejprve úhlopříčka podstavy.','d² = '+N+'² + '+b+'² = '+S);T('Podstavová úhlopříčka a výška tvoří další pravoúhlý trojúhelník.','u² = d² + c² = '+S+' + '+h+'² = '+D);T('Odmocníme.','u = √('+D+') ≈ '+unit(root(D)));break;}
    case 11:{
     const a=N+k,D=sq(a)-sq(N);f='a = § cm; c = '+a+' cm';prompt='Stavitel zapsal b = c − a. Opravte jeho postup a vypočítejte odvěsnu b.'+round;diagram='leg';
-    answers(root(D),a-N,D,'Stavitel odečetl délky místo jejich druhých mocnin. Použijte '+a+'² − '+N+'².','Spočítali jste b². Délku b získáte odmocněním rozdílu.');leg(N,a);break;}
+    answers(root(D),a-N,root(sq(a)+sq(N)),'Stavitel odečetl délky místo jejich druhých mocnin. Použijte '+a+'² − '+N+'².','Při výpočtu odvěsny je nutné čtverce odečítat, nikoli sčítat.','cm',[[root(a+N),'Odmocnili jste součet délek namísto rozdílu čtverců.'],[a+N,'Sečetli jste délky místo odečtení jejich druhých mocnin.']]);leg(N,a);break;}
    case 12:{
     const a=N+b,r=b+k,D=sq(r)-sq(b),v=root(D),R=(a+N)*v/2;
     f='a = '+a+' cm; c = § cm; r = '+r+' cm';prompt='Pravoúhlý lichoběžník má rovnoběžné základny a, c a šikmé rameno r. Vypočítejte obsah S lichoběžníku. Výsledek zaokrouhlete na setiny cm², mezivýsledky nezaokrouhlujte.';diagram='trap';
-    answers(R,(a+N)*r/2,(a+N)*v,'Šikmé rameno není výška. Nejdříve určete výšku z rozdílu základen a ramene.','Obsah lichoběžníku je polovina součinu součtu základen a výšky. Chybí dělení dvěma.','cm²');
+    answers(R,(a+N)*r/2,(a+N)*v,'Šikmé rameno není výška. Nejdříve určete výšku z rozdílu základen a ramene.','Obsah lichoběžníku je polovina součinu součtu základen a výšky. Chybí dělení dvěma.','cm²',[[a*v/2,'Použili jste vzorec pro obsah trojúhelníku jen s jednou základnou. Sečtěte obě základny lichoběžníku.'],[(a+N)*b/2,'Za výšku jste dosadili rozdíl základen. Výšku určete z pravoúhlého trojúhelníku.']]);
     T('Rozdíl základen je vodorovná odvěsna.','a − c = '+a+' − '+N+' = '+b+' cm');T('Výška je druhá odvěsna.','v² = '+r+'² − '+b+'² = '+D);T('Použijeme vzorec pro obsah.','S = (a + c) · v / 2');T('Dosadíme přesnou výšku bez předčasného zaokrouhlení.','S = ('+a+' + '+N+') · √('+D+') / 2 ≈ '+unit(R,'cm²'));break;}
   }
   T('Výsledek',correct);c.formula=f.replace('§',fmt(markedValue));c.prompt=prompt;c.steps=steps;c.diagram=diagram;c.diagramSvg=geometrySvg(diagram,c.formula);
