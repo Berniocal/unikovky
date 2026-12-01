@@ -49,7 +49,6 @@ async function card(game,c,word,seed,count,tex,mathImage){
  }else{
   const rewards=optionRewards(c,word,seed);
   text('Vyberte odpověď, zapište její znak do tajenky a přejděte na uvedené stanoviště.',13);
-  text('Po návratu na vlastní start s vyplněnou tajenkou hru ukončete.',12,false,'#53636b');
   if(c.observation){text(c.observation.question,15,true,t.accent);text('Za označený symbol dosaďte zjištěný počet.',13);}
   text(c.observation?.maskedPrompt||c.prompt,15);
   await formula(c.observation?.masked||c.formula,20);
