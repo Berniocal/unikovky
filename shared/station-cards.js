@@ -1,5 +1,5 @@
 /* Shared printable station cards, matching the team sheets. */
-import {themes,illustration} from './team-sheet.js?v=3';
+import {themes,illustration} from './team-sheet.js?v=4';
 const W=794,H=1123,S=2,M=36;
 const no=n=>String(n).padStart(2,'0');
 function round(ctx,x,y,w,h,r=8){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
@@ -32,6 +32,12 @@ function optionRewards(c,word,seed){
  const draw=()=>{z=(Math.imul(z,1664525)+1013904223)>>>0;return pool.splice(z%pool.length,1)[0];};
  return c.options.map(o=>({position,letter:o.correct?letter:draw()}));
 }
+export async function diagramImage(svg,max=240){
+ const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+ try{const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Nákres nelze načíst.'));img.src=url;});
+ const width=Math.min(max,240),height=width*114/240;return {img,width,height};
+ }finally{URL.revokeObjectURL(url);}
+}
 async function card(game,c,word,seed,count,tex,mathImage){
  const t=themes[game],width=W-2*M,canvas=document.createElement('canvas');canvas.width=width*S;canvas.height=850*S;
  const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,850);
@@ -51,6 +57,7 @@ async function card(game,c,word,seed,count,tex,mathImage){
   text('Vyberte odpověď, zapište její znak do tajenky a přejděte na uvedené stanoviště.',13);
   if(c.observation){text(c.observation.question,15,true,t.accent);text('Za označený symbol dosaďte zjištěný počet.',13);}
   text(c.observation?.maskedPrompt||c.prompt,15);
+  if(c.diagramSvg){const d=await diagramImage(c.diagramSvg,210);ctx.drawImage(d.img,left+(available-d.width)/2,y,d.width,d.height);y+=d.height+4;}
   await formula(c.observation?.masked||c.formula,20);
   for(let i=0;i<c.options.length;i++){
    const opt=c.options[i],m=await mathImage(tex(opt.answer),available-324,19);
