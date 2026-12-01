@@ -76,7 +76,7 @@ async function mathImage(formula,max,em=18){
 async function exercise(c,solved){
  const width=W-2*M,canvas=document.createElement('canvas');canvas.width=width*S;canvas.height=1600*S;
  const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,1600);
- let y=textBlock(ctx,c.system+'. '+c.title+' – '+c.category,0,0,width,16,'bold','#115c60')+5;
+ let y=textBlock(ctx,(c.position||c.system)+'. '+c.title+' – '+c.category,0,0,width,16,'bold','#115c60')+5;
  if(c.observation){y=textBlock(ctx,c.observation.question,0,y,width,14,'bold')+4;if(solved)y=textBlock(ctx,'Zjištěný počet: '+c.observation.count,0,y,width,14)+5;else y=textBlock(ctx,'Za označený symbol dosaďte zjištěný počet.',0,y,width,13)+5;}
  y=textBlock(ctx,c.observation&&!solved?(c.observation.maskedPrompt||c.prompt):c.prompt,0,y,width,14)+7;
  const draw=async(f,em=18,x=0)=>{const m=await mathImage(f,width-x,em);ctx.drawImage(m.img,x,y,m.width,m.height);y+=m.height+8;};
@@ -103,24 +103,24 @@ async function download(cards,seed,solved){
   p.ctx.drawImage(block.canvas,0,0,block.canvas.width,block.height*S,M,p.y,W-2*M,block.height);
   p.y+=block.height+8;p.ctx.strokeStyle='#d5dde0';p.ctx.beginPath();p.ctx.moveTo(M,p.y);p.ctx.lineTo(W-M,p.y);p.ctx.stroke();p.y+=12;
  }
- flush();pdf.save('KRYPTA_varianta_'+seed+'_'+(solved?'reseni':'zadani')+'.pdf');
+ flush();pdf.save('KRYPTA_varianta_'+seed+'_'+tasks.length+'_'+(solved?'reseni':'zadani')+'.pdf');
 }
 
 /* Paper mode: the shared 36 station cards form a 12-task cycle with 24 correction detours. */
 function paperPlan(cards,word){
  const all=Object.values(cards).sort((a,b)=>a.id-b.id),tasks=all.filter(c=>c.system),incoming={};
- if(all.length!==36||tasks.length!==12||Array.from(word).length!==12)throw Error('Neplatná sada kartiček.');
+ if(![6,8,12].includes(tasks.length)||all.length!==3*tasks.length||Array.from(word).length!==tasks.length)throw Error('Neplatná sada kartiček.');
  for(const c of tasks){
   const next=c.options.filter(o=>o.correct);
   if(next.length!==1||!cards[next[0].to]?.system||incoming[next[0].to])throw Error('Neplatná správná trasa.');
-  incoming[next[0].to]={from:c.id,position:c.system,letter:Array.from(word)[c.system-1]};
+  incoming[next[0].to]={from:c.id,position:c.position||c.system,letter:Array.from(word)[(c.position||c.system)-1]};
   for(const opt of c.options.filter(o=>!o.correct)){if(cards[opt.to]?.parent!==c.id)throw Error('Neplatná opravná odbočka.');}
  }
- let p=tasks[0].id;const seen=new Set();for(let i=0;i<12;i++){if(seen.has(p))throw Error('Neúplná trasa.');seen.add(p);p=cards[p].options.find(o=>o.correct).to;}if(p!==tasks[0].id)throw Error('Trasa se neuzavírá.');
+ let p=tasks[0].id;const seen=new Set();for(let i=0;i<tasks.length;i++){if(seen.has(p))throw Error('Neúplná trasa.');seen.add(p);p=cards[p].options.find(o=>o.correct).to;}if(p!==tasks[0].id)throw Error('Trasa se neuzavírá.');
  return {all,tasks,incoming};
 }
 const stationNo=n=>String(n).padStart(2,'0');
-async function printCard(c,incoming,seed){
+async function printCard(c,incoming,seed,count){
  const width=W-2*M,canvas=document.createElement('canvas');canvas.width=width*S;canvas.height=600*S;
  const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,600);
  ctx.fillStyle='#f0f3f4';ctx.fillRect(0,0,width,43);
@@ -138,7 +138,7 @@ async function printCard(c,incoming,seed){
  }else{
   const prev=incoming[c.id];
   text('Pokud přicházíte ze stanoviště '+stationNo(prev.from)+': zapište do tajenky '+prev.letter+' na místo '+prev.position+'.',14,'bold','#115c60');
-  text('Na startu tento pokyn přeskočte. Po návratu na start po 12 úlohách hru ukončete.',12);
+  text('Na startu tento pokyn přeskočte. Po návratu na start po '+count+' úlohách hru ukončete.',12);
   text(c.title+' – '+c.category,15,'bold');
   if(c.observation){text(c.observation.question,14,'bold');text('Za označený symbol dosaďte zjištěný počet na papíře.',13);}
   text(c.observation?.maskedPrompt||c.prompt,14);
@@ -161,18 +161,18 @@ async function downloadPaper(cards,seed,word){
   const canvas=document.createElement('canvas');canvas.width=W*S;canvas.height=H*S;
   const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
   for(let j=0;j<3;j++){
-   const c=plan.all[i+j],block=await printCard(c,plan.incoming,seed),y=top+j*(slot+gap);
+   const c=plan.all[i+j],block=await printCard(c,plan.incoming,seed,plan.tasks.length),y=top+j*(slot+gap);
    const ratio=Math.min(1,(slot-8)/block.height),w=width*ratio,h=block.height*ratio;
    ctx.drawImage(block.canvas,0,0,block.canvas.width,block.height*S,M+(width-w)/2,y+4,w,h);
    ctx.strokeStyle='#52636a';ctx.lineWidth=1;ctx.setLineDash([6,4]);ctx.strokeRect(M-5,y,width+10,slot);ctx.setLineDash([]);
   }
-  ctx.fillStyle='#52636a';ctx.font='11px Arial,sans-serif';ctx.textAlign='right';ctx.fillText('KRYPTA · '+seed+' · '+(i/3+1)+'/12',W-M,H-8);
+  ctx.fillStyle='#52636a';ctx.font='11px Arial,sans-serif';ctx.textAlign='right';ctx.fillText('KRYPTA · '+seed+' · '+(i/3+1)+'/'+plan.tasks.length,W-M,H-8);
   if(i)pdf.addPage();pdf.addImage(canvas,'PNG',0,0,210,297,undefined,'FAST');
  }
- pdf.save('KRYPTA_varianta_'+seed+'_papirova_stanoviste.pdf');
+ pdf.save('KRYPTA_varianta_'+seed+'_'+plan.tasks.length+'_papirova_stanoviste.pdf');
 }
 
-async function downloadTeam(){
+async function downloadTeam(n=12){
  await ready();
  const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  const canvas=document.createElement('canvas');canvas.width=W*S;canvas.height=H*S;
@@ -183,13 +183,28 @@ async function downloadTeam(){
   ctx.font='15px Arial,sans-serif';ctx.fillText('Název týmu: __________________________   Číslo týmu: ______',left,y+76);
   ctx.fillText('Startovní stanoviště: ______    Čas: ______    Chyby: ______',left,y+116);
   ctx.font='bold 16px Arial,sans-serif';ctx.fillText('Tajenka – zapisujte znaky do správných políček',left,y+164);
-  const w=width/12;
-  for(let j=0;j<12;j++){ctx.strokeStyle='#40505a';ctx.strokeRect(left+j*w,y+190,w,54);ctx.font='12px Arial,sans-serif';ctx.fillStyle='#152a3a';ctx.fillText(String(j+1),left+j*w+5,y+204);}
+  const w=width/n;
+  for(let j=0;j<n;j++){ctx.strokeStyle='#40505a';ctx.strokeRect(left+j*w,y+190,w,54);ctx.font='12px Arial,sans-serif';ctx.fillStyle='#152a3a';ctx.fillText(String(j+1),left+j*w+5,y+204);}
   ctx.font='14px Arial,sans-serif';ctx.fillText('Výpočty a poznámky:',left,y+285);
   ctx.strokeStyle='#c1cbd0';for(let j=0;j<6;j++){ctx.beginPath();ctx.moveTo(left,y+310+j*31);ctx.lineTo(left+width,y+310+j*31);ctx.stroke();}
  }
  ctx.strokeStyle='#54646c';ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(20,H/2);ctx.lineTo(W-20,H/2);ctx.stroke();
- pdf.addImage(canvas,'PNG',0,0,210,297,undefined,'FAST');pdf.save('KRYPTA_tymovy_list.pdf');
+ pdf.addImage(canvas,'PNG',0,0,210,297,undefined,'FAST');pdf.save('KRYPTA_tymovy_list_'+n+'.pdf');
 }
-window.KryptaPDF={download,downloadPaper,downloadTeam,paperPlan,solution,tex};
+
+async function downloadStations(n,tokens,QR){
+ if(![6,8,12].includes(n))throw Error('Neplatný počet úloh.');
+ await ready();const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ for(let i=0;i<3*n;i++){
+  const j=i%9;if(i&&j===0)pdf.addPage();
+  const x=10+(j%3)*63.333,y=12+Math.floor(j/3)*91;
+  pdf.setDrawColor(120);pdf.setLineDashPattern([1.5,1.5],0);pdf.rect(x,y,63.333,91);pdf.setLineDashPattern([],0);
+  pdf.setFont('helvetica','bold');pdf.setFontSize(23);pdf.text(String(i+1).padStart(2,'0'),x+31.666,y+13,{align:'center'});
+  const qr=new QR(-1,1);qr.addData(tokens[i+1]);qr.make();const count=qr.getModuleCount(),size=48/(count+8),left=x+(63.333-48)/2+4*size,top=y+21+4*size;
+  pdf.setFillColor(0,0,0);for(let r=0;r<count;r++)for(let c=0;c<count;c++)if(qr.isDark(r,c))pdf.rect(left+c*size,top+r*size,size+0.015,size+0.015,'F');
+  pdf.setFontSize(10);pdf.text('BERNIO',x+31.666,y+81,{align:'center'});
+ }pdf.save('Bernio_QR_'+(3*n)+'_stanovist.pdf');
+}
+
+window.KryptaPDF={download,downloadPaper,downloadTeam,downloadStations,paperPlan,solution,tex};
 })();
