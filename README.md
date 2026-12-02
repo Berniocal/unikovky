@@ -3,3 +3,9 @@
 Výukové únikové hry propojující fyzická QR stanoviště s mobilní aplikací. Každý tým má vlastní trasu.
 
 První hra: ALFA – Únik z vesmírné stanice (dělení algebraických výrazů, tercie).
+
+## Pravidla pro tvorbu příkladů
+
+- Před tvorbou každé nové sady si najdi na internetu několik důvěryhodných ukázek pro dané téma a ročník (např. školní pracovní listy, učební materiály NPI/RVP). Všímej si, jaké situace používají, jak formulují otázky a jakou volí obtížnost.
+- Pak vytvoř vlastní příklady. Nepřebírej text ani jen nevyměň čísla v cizím zadání. Slovní úlohy piš stručně a přirozeně. Příběh únikovky do nich netlač, pokud by kvůli němu situace působila strojeně.
+- U generovaných úloh nastav reálné rozsahy vstupů i výsledků a hlídej jejich vzájemný poměr, jednotky a řád velikosti. Zkontroluj krajní hodnoty i několik vygenerovaných variant. Například u lajnování kontroluj spotřebu barvy na metr čáry, ne jen to, že trojčlenka vyjde.
