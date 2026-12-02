@@ -89,12 +89,12 @@ async function exercise(c,solved){
  }
  return {canvas,height:Math.ceil(y+9)};
 }
-async function download(cards,seed,solved){
- await ready();
+async function download(cards,seed,solved,progress=()=>{}){
+ await ready();await progress(20);
  const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  pdf.setProperties({title:'KRYPTA – '+(solved?'vzorové řešení':'zadání')+' – varianta '+seed});
  const tasks=Object.values(cards).filter(c=>c.system).sort((a,b)=>a.system-b.system);
- let index=1,p=page(seed,solved,index);
+ let index=1,p=page(seed,solved,index),done=0;
  function flush(){if(index>1)pdf.addPage();pdf.addImage(p.canvas,'PNG',0,0,210,297,undefined,'FAST');}
  for(const c of tasks){
   const block=await exercise(c,solved);
@@ -102,8 +102,9 @@ async function download(cards,seed,solved){
   if(block.height>H-55-118)throw Error('Úloha se nevejde na stránku.');
   p.ctx.drawImage(block.canvas,0,0,block.canvas.width,block.height*S,M,p.y,W-2*M,block.height);
   p.y+=block.height+8;p.ctx.strokeStyle='#d5dde0';p.ctx.beginPath();p.ctx.moveTo(M,p.y);p.ctx.lineTo(W-M,p.y);p.ctx.stroke();p.y+=12;
+  await progress(window.BernioPDFProgress.item(++done,tasks.length));
  }
- flush();pdf.save('KRYPTA_varianta_'+seed+'_'+tasks.length+'_'+(solved?'reseni':'zadani')+'.pdf');
+ flush();await window.BernioPDFProgress.save(pdf,'KRYPTA_varianta_'+seed+'_'+tasks.length+'_'+(solved?'reseni':'zadani')+'.pdf',progress);
 }
 
 /* Paper mode: the shared 36 station cards form a 12-task cycle with 24 correction detours. */
@@ -120,22 +121,23 @@ function paperPlan(cards,word){
  return {all,tasks,incoming};
 }
 const stationNo=n=>String(n).padStart(2,'0');
-async function downloadPaper(cards,seed,word){
+async function downloadPaper(cards,seed,word,progress=()=>{}){
  const plan=paperPlan(cards,word);await ready();
- const {downloadStationCards}=await import(new URL('../shared/station-cards.js?v=3',location.href).href);
- await downloadStationCards('krypta',plan,seed,window.jspdf.jsPDF,tex,mathImage);
+ const {downloadStationCards}=await import(new URL('../shared/station-cards.js?v=progress-1',location.href).href);
+ await downloadStationCards('krypta',plan,seed,window.jspdf.jsPDF,tex,mathImage,progress);
 }
 
-async function downloadTeam(n=12,seed='0'){
+async function downloadTeam(n=12,seed='0',progress=()=>{}){
  // The team sheet has no formulas, so only jsPDF is needed.
  if(!window.jspdf?.jsPDF)await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
- const {downloadTeamSheet}=await import(new URL('../shared/team-sheet.js?v=2',location.href).href);
- downloadTeamSheet('krypta',n,seed,window.jspdf.jsPDF);
+ const {downloadTeamSheet}=await import(new URL('../shared/team-sheet.js?v=progress-1',location.href).href);
+ await downloadTeamSheet('krypta',n,seed,window.jspdf.jsPDF,progress);
 }
 
-async function downloadStations(n,tokens,QR){
+async function downloadStations(n,tokens,QR,progress=()=>{}){
  if(![6,8,12].includes(n))throw Error('Neplatný počet úloh.');
- await ready();const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ if(!window.jspdf?.jsPDF)await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+ await progress(20);const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  for(let i=0;i<3*n;i++){
   const j=i%9;if(i&&j===0)pdf.addPage();
   const x=10+(j%3)*63.333,y=12+Math.floor(j/3)*91;
@@ -144,7 +146,8 @@ async function downloadStations(n,tokens,QR){
   const qr=new QR(-1,1);qr.addData(tokens[i+1]);qr.make();const count=qr.getModuleCount(),size=48/(count+8),left=x+(63.333-48)/2+4*size,top=y+21+4*size;
   pdf.setFillColor(0,0,0);for(let r=0;r<count;r++)for(let c=0;c<count;c++)if(qr.isDark(r,c))pdf.rect(left+c*size,top+r*size,size+0.015,size+0.015,'F');
   pdf.setFontSize(10);pdf.text('BERNIO',x+31.666,y+81,{align:'center'});
- }pdf.save('Bernio_QR_'+(3*n)+'_stanovist.pdf');
+  if(i%3===2)await progress(window.BernioPDFProgress.item(i+1,3*n));
+ }await window.BernioPDFProgress.save(pdf,'Bernio_QR_'+(3*n)+'_stanovist.pdf',progress);
 }
 
 window.KryptaPDF={download,downloadPaper,downloadTeam,downloadStations,paperPlan,solution,tex};

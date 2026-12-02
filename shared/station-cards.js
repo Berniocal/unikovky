@@ -1,5 +1,5 @@
 /* Shared printable station cards, matching the team sheets. */
-import {themes,illustration} from './team-sheet.js?v=5';
+import {themes,illustration} from './team-sheet.js?v=progress-1';
 const W=794,H=1123,S=2,M=36;
 const no=n=>String(n).padStart(2,'0');
 function round(ctx,x,y,w,h,r=8){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
@@ -81,7 +81,8 @@ async function card(game,c,word,seed,count,tex,mathImage){
  if(y>840)throw Error('Obsah stanoviště '+c.id+' je příliš dlouhý.');
  return {canvas,height:Math.ceil(y+4)};
 }
-export async function downloadStationCards(game,plan,seed,jsPDF,tex,mathImage){
+export async function downloadStationCards(game,plan,seed,jsPDF,tex,mathImage,progress=()=>{}){
+ await progress(20);let done=0;
  const word=Array(plan.tasks.length);for(const r of Object.values(plan.incoming))word[r.position-1]=r.letter;if(word.some(x=>!x)||word.join('').length!==plan.tasks.length)throw Error('Neúplná tajenka.');
  const t=themes[game];if(!t)throw Error('Neznámá hra.');
  const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
@@ -99,9 +100,10 @@ export async function downloadStationCards(game,plan,seed,jsPDF,tex,mathImage){
    const ratio=Math.min(1,(slot-14)/block.height),w=width*ratio,h=block.height*ratio;
    ctx.drawImage(block.canvas,0,0,block.canvas.width,block.height*S,M+(width-w)/2,y+7,w,h);
    ctx.strokeStyle='#9da9ad';ctx.lineWidth=.9;ctx.setLineDash([6,4]);ctx.strokeRect(M-5,y,width+10,slot);ctx.setLineDash([]);
+   await progress(window.BernioPDFProgress.item(++done,plan.all.length));
   }
   ctx.textAlign='right';label(ctx,t.title+' · '+seed+' · '+(page+1)+'/'+batches.length,W-M,H-8,11,false,'#53636b');
   if(page)pdf.addPage();pdf.addImage(canvas,'PNG',0,0,210,297,undefined,'FAST');
  }
- pdf.save(t.title+'_varianta_'+seed+'_'+tasks.length+'_papirova_stanoviste.pdf');
+ await window.BernioPDFProgress.save(pdf,t.title+'_varianta_'+seed+'_'+tasks.length+'_papirova_stanoviste.pdf',progress);
 }

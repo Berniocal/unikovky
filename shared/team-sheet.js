@@ -136,12 +136,13 @@ export function renderTeamSheet(game,n=12,seed='0'){
  ctx.strokeStyle='#8c969a';ctx.lineWidth=1;ctx.setLineDash([6,5]);line(ctx,22,H/2,W-22,H/2);ctx.setLineDash([]);
  return canvas;
 }
-export function downloadTeamSheet(game,n,seed,jsPDF){
- const canvas=renderTeamSheet(game,n,seed);
+export async function downloadTeamSheet(game,n,seed,jsPDF,progress=()=>{}){
+ await progress(20);
+ const canvas=renderTeamSheet(game,n,seed);await progress(65);
  const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  pdf.setProperties({title:themes[game].title+' – týmový list – '+n+' úloh'});
  pdf.addImage(canvas,'PNG',0,0,210,297,undefined,'FAST');
- pdf.save(themes[game].title+'_tymovy_list_'+n+'.pdf');
+ await window.BernioPDFProgress.save(pdf,themes[game].title+'_tymovy_list_'+n+'.pdf',progress);
 }
 
 // Share the same original illustrations and palette with printable station cards.
