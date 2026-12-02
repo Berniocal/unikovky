@@ -54,5 +54,26 @@
   }
   return out;
  }
- root.BernioRoutes={validCode,newCode,create};
+ function pathSignature(routes,start){
+  const cards=routes[start],path=[];
+  let id=start;
+  do{
+   path.push(id);
+   id=cards[id].options.find(o=>o.correct).to;
+  }while(id!==start);
+  return path.join(',');
+ }
+ // A new variant must change every team's station sequence, not just its seed.
+ function nextRoundCode({previousCode,previousRoutes,makeRoutes}){
+  const starts=Object.keys(previousRoutes);
+  const oldPaths=starts.map(start=>pathSignature(previousRoutes,Number(start)));
+  for(let attempt=0;attempt<32;attempt++){
+   const code=newCode();
+   if(code===previousCode)continue;
+   const candidate=makeRoutes(code);
+   if(starts.every((start,i)=>pathSignature(candidate,Number(start))!==oldPaths[i]))return code;
+  }
+  throw Error('Jiné trasy se nepodařilo vytvořit. Zkuste vygenerovat variantu znovu.');
+ }
+ root.BernioRoutes={validCode,newCode,create,nextRoundCode};
 })(window);
