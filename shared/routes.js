@@ -9,10 +9,10 @@
   return ()=>{z=(z+0x6D2B79F5)>>>0;let t=z;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
  }
  function shuffle(a,random){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
- function create(source,word,key){
+ function create(source,word,key,{progressive=false}={}){
   const tasks=Object.values(source).filter(c=>c.system).sort((a,b)=>(a.position||a.system)-(b.position||b.system)),n=tasks.length,total=3*n,all=Object.keys(source).map(Number).sort((a,b)=>a-b),stations=Array.from({length:total},(_,i)=>i+1),letters=Array.from(word);
   if(![6,8,12].includes(n)||all.length!==total||letters.length!==n)throw Error('Neplatná sada úloh pro generátor tras.');
-  const random=rng(key),firsts=shuffle(tasks,random),usedEdges=new Set(),usedCycles=new Set(),orders=new Set(),out={};
+  const random=rng(key),warmups=progressive?tasks.filter(c=>c.difficulty==='warmup'):[],compound=progressive?tasks.filter(c=>c.difficulty==='compound'):[],firsts=shuffle(warmups.length?warmups:tasks,random),usedEdges=new Set(),usedCycles=new Set(),orders=new Set(),out={};
   const edge=(a,b)=>a*100+b;
   const cycleKey=path=>{const i=path.indexOf(Math.min(...path));return [...path.slice(i),...path.slice(0,i)].join(',');};
   function physicalPath(start){
@@ -34,9 +34,18 @@
    throw Error('Nelze vytvořit unikátní trasu.');
   }
   for(let start=1;start<=total;start++){
-   const first=firsts[(start-1)%n],rest=tasks.filter(x=>x!==first);
+   const first=firsts[(start-1)%firsts.length],rest=tasks.filter(x=>x!==first);
    let order,signature;
-   do{order=[first,...shuffle(rest,random)];signature=order.map(x=>x.id).join(',');}while(orders.has(signature));
+   if(!compound.length){
+    do{order=[first,...shuffle(rest,random)];signature=order.map(x=>x.id).join(',');}while(orders.has(signature));
+   }else{
+    for(let attempt=0;attempt<500;attempt++){
+     const last=compound[Math.floor(random()*compound.length)];
+     order=[first,...shuffle(rest.filter(x=>x!==last),random),last];signature=order.map(x=>x.id).join(',');
+     if(!orders.has(signature))break;
+    }
+    if(orders.has(signature))throw Error('Nelze vytvořit postup s rozcvičkou a závěrečnou úlohou.');
+   }
    orders.add(signature);
    const path=physicalPath(start);usedCycles.add(cycleKey(path));
    for(let i=0;i<n;i++)usedEdges.add(edge(path[i],path[(i+1)%n]));

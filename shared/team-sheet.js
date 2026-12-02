@@ -1,6 +1,7 @@
 /* Shared printable team sheet. Two A5 sheets on A4, with original line illustrations. */
 const W=794,H=1123,S=3;
 const themes={
+ trias:{title:'TRIAS',subtitle:'Záchrana horské stanice',journal:'Deník záchranářů',accent:'#88512e',light:'#fbf2e7'},
  alfa:{title:'ALFA',subtitle:'Únik z vesmírné stanice',journal:'Letový deník',accent:'#36566f',light:'#edf3f7'},
  krypta:{title:'KRYPTA',subtitle:'Tajemství podzemního trezoru',journal:'Deník průzkumníků',accent:'#76562f',light:'#f5f0e7'},
  nautilus:{title:'NAUTILUS',subtitle:'Tajemství potopené lodi',journal:'Potápěčský deník',accent:'#28686b',light:'#edf5f4'},
@@ -40,6 +41,13 @@ function illustration(ctx,game,x,y,t){
   for(let i=0;i<12;i++){const a=i*Math.PI/6;line(ctx,45+19*Math.sin(a),39+19*Math.cos(a),45+21*Math.sin(a),39+21*Math.cos(a));}
   for(const [x,y,r] of [[116,33,23],[154,57,15]]){circle(ctx,x,y,r);circle(ctx,x,y,5);for(let i=0;i<12;i++){const a=i*Math.PI/6;line(ctx,x+r*Math.cos(a),y+r*Math.sin(a),x+(r+4)*Math.cos(a),y+(r+4)*Math.sin(a));}}
   line(ctx,4,75,185,75);
+ }else if(game==='trias'){
+  // Mountain ridge and supply station, with no labels over drawing lines.
+  path(ctx,[[7,70],[36,37],[50,49],[89,10],[117,42],[133,28],[179,70]]);
+  path(ctx,[[74,26],[86,30],[94,24],[104,30]]);
+  path(ctx,[[27,73],[27,58],[44,46],[61,58],[61,73]],true);
+  ctx.strokeRect(38,60,10,13);
+  line(ctx,18,76,184,76);circle(ctx,157,15,7);
  }else if(game==='daidalos'){
   // Original line drawing of an ancient labyrinth and columned gate.
   path(ctx,[[8,75],[8,7],[181,7],[181,75],[8,75]]);
