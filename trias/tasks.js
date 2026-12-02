@@ -59,7 +59,65 @@
    case 12:return {unit:'m',base:'původní vzdálenost',f:[direct(c,d+z,'Při stejné rychlosti za delší čas dopravník urazí delší vzdálenost.')],prompt:`Záznam dopravníku: za ${c} min urazí ${shown} m. Kolik metrů urazí za ${d+z} min při stejné rychlosti?`};
   }
  }
- function solve(model,v){
+ const revisedTitles=['Turistické mapy','Krabice ve skladu','Čára na hřišti','Cesta dodávkou','Voda do malty','Voda ze sklepa','Měřítko mapy','Tisk pracovních listů','Sud na zahradě','Úklid tělocvičny','Těsto na palačinky','Jízda na kole'];
+ function revisedQuestion(i,pick,ri){
+  const direct=(a,b,hint)=>({a,b,hint}), inverse=(a,b,hint)=>({a:b,b:a,hint});
+  switch(i){
+   case 1:{
+    const [a,b]=pick([[4,6],[6,9],[8,12],[10,15],[12,16]]);
+    return {value:a*pick([45,50,55,60,65,70,75,80]),unit:'Kč',base:'původní cena',f:[direct(a,b,'Při stejné ceně za kus stojí více map více peněz.')],prompt:`Za ${a} turistických map zaplatila třída § Kč. Kolik by při stejné ceně za kus zaplatila za ${b} map?`};
+   }
+   case 2:{
+    const [a,b]=pick([[4,6],[6,8],[6,9],[8,12],[9,12]]);
+    return {value:b*ri(3,5),unit:'min',base:'původní čas',f:[inverse(a,b,'Stejné množství krabic přenese víc lidí za kratší dobu.')],prompt:`Přenést všechny krabice z dodávky do skladu trvá ${a} lidem § min. Za jak dlouho to zvládne ${b} lidí, pokud všichni pracují stejným tempem?`};
+   }
+   case 3:{
+    const [a,b]=pick([[15,25],[20,35],[21,35],[24,36],[25,40],[30,45],[35,50]]);
+    return {value:a*pick([0.02,0.03,0.04,0.05]),unit:'l',base:'původní spotřeba',f:[direct(a,b,'Na delší čáru stejné šířky je potřeba víc barvy.')],prompt:`Na asfaltovém hřišti natřeli čáru dlouhou ${a} m a spotřebovali § l barvy. Kolik litrů budou potřebovat na stejně širokou čáru dlouhou ${b} m?`};
+   }
+   case 4:{
+    const [a,b]=pick([[30,45],[36,48],[40,50],[45,60],[48,60],[50,60]]);
+    const [,den]=ratioParts(a/b);
+    return {value:den*ri(Math.ceil(24/den),Math.floor(60/den)),unit:'min',base:'původní čas',f:[inverse(a,b,'Na stejné trase vyšší průměrná rychlost zkrátí dobu jízdy.')],prompt:`Cesta na chatu trvala dodávce při průměrné rychlosti ${a} km/h § min. Kolik minut by trvala stejná cesta při průměrné rychlosti ${b} km/h?`};
+   }
+   case 5:{
+    const [a,b]=pick([[2.5,4],[3.5,5],[4.5,6],[5,7.5],[6.5,8],[7.5,9]]);
+    return {value:a*pick([0.18,0.20,0.22,0.24]),unit:'l',base:'původní množství vody',f:[direct(a,b,'Na víc suché směsi je při stejném poměru potřeba víc vody.')],prompt:`Na ${num(a)} kg suché malty podle návodu potřebuješ § l vody. Kolik litrů vody odměříš na ${num(b)} kg stejné směsi?`};
+   }
+   case 6:{
+    const [p,q]=pick([[2,3],[3,2],[3,4],[4,3]]),r=pick([25,30,35,40]),t=ri(10,20),u=t+pick([-4,-3,3,4,5,6]);
+    const l=p*r*t,m=q*r*u;
+    return {retry:l===m,value:t,unit:'min',base:'původní čas',f:[inverse(p,q,'Při stejném objemu víc čerpadel čas zkracuje.'),direct(l,m,'Při stejném počtu čerpadel větší objem čas prodlužuje.')],prompt:`Po průtrži odčerpala ${p} stejná čerpadla ze sklepa ${l} l vody za § min. Za kolik minut by se pomocí ${q} stejných čerpadel odčerpalo ${m} l? Všechna běží současně a každé čerpá stejně rychle.`};
+   }
+   case 7:{
+    const x=ri(3,8),y=pick([31,46,57,65,74,89,92]);
+    return {value:x*pick([10,15,20,25]),unit:'m',base:'původní skutečná vzdálenost',f:[direct(x,y/10,'Čím dál jsou místa od sebe na mapě, tím dál jsou od sebe i ve skutečnosti.')],extra:[{factor:y/x,expression:`(${y}/${x})`,hint:`Smíchali jste milimetry a centimetry: ${y} mm není ${y} cm. Nejdřív převeďte ${y} mm na ${num(y/10)} cm.`}],setup:{label:'Převedeme vzdálenost na mapě na centimetry.',formula:`${y} : 10 = ${num(y/10)}`},prompt:`Dvě místa jsou na mapě ${x} cm od sebe, ve skutečnosti § m. Jak daleko jsou od sebe dvě jiná místa, mezi kterými na téže mapě naměříš ${y} mm? Odpověz v metrech.`};
+   }
+   case 8:{
+    const [p,q]=pick([[2,3],[2,4],[3,2],[3,4]]),[h,j]=pick([[4,6],[5,8],[6,9],[8,10],[9,12]]);
+    return {value:p*h*pick([12,15,18,21,24]),unit:'stran',base:'původní počet stran',f:[direct(p,q,'Za stejnou dobu víc tiskáren vytiskne víc stran.'),direct(h,j,'Při stejném počtu tiskáren znamená delší doba víc vytištěných stran.')],prompt:`Ve škole tisknou pracovní listy. Na ${p} stejných tiskárnách vytiskli za ${h} min celkem § stran. Kolik stran vytisknou pomocí ${q} takových tiskáren za ${j} min? Všechny tisknou současně a stejně rychle.`};
+   }
+   case 9:{
+    const [a,b]=pick([[7.5,12],[6.4,8],[8.4,10.5],[5.6,8.4],[9.6,12.8]]);
+    const [,den]=ratioParts(a/b);
+    return {value:den*ri(Math.ceil(20/den),Math.floor(40/den)),unit:'min',base:'původní čas',f:[inverse(a,b,'Při větším průtoku se stejný sud naplní rychleji.')],prompt:`Do zahradního sudu přitéká ${num(a)} l vody za minutu. Prázdný sud se tak naplní za § min. Za kolik minut se naplní stejný sud při průtoku ${num(b)} l/min?`};
+   }
+   case 10:{
+    const [a,b]=pick([[6,8],[8,10],[8,12],[9,12],[10,12],[12,16]]);
+    const [n,den]=ratioParts(a/b),both=n*den;
+    return {value:both*ri(Math.ceil(16/both),Math.floor(42/both)),unit:'min',base:'původní doba úklidu',f:[inverse(a,b,'Víc lidí při stejném tempu uklidí tělocvičnu za kratší dobu.')],prompt:`Po turnaji uklidí ${a} žáků tělocvičnu za § min. Za jak dlouho ji uklidí ${b} žáků, pokud všichni pracují stejným tempem? Ema původní čas vynásobila zlomkem ${b}/${a}. Oprav její výpočet.`};
+   }
+   case 11:{
+    const [a,b]=pick([[3,5],[5,7],[3,7],[7,9],[5,9]]);
+    return {value:a*pick([0.2,0.25,0.3]),unit:'l',base:'původní množství mléka',f:[direct(a/8,b/8,'Na víc mouky je při stejném poměru potřeba víc mléka.')],setup:{label:'Obě hmotnosti jsou v osminách kilogramu, proto v poměru stačí porovnat čitatele.',formula:`${b}/8 : (${a}/8) = ${b}/${a}`},prompt:`Do těsta na palačinky dávají na ${a}/8 kg mouky § l mléka. Kolik litrů mléka bude potřeba na ${b}/8 kg mouky podle stejného receptu?`};
+   }
+   case 12:{
+    const [a,b]=pick([[12,21],[14,24],[15,26],[18,25],[21,36],[24,35]]);
+    return {value:a*pick([0.18,0.22,0.24,0.26,0.28]),unit:'km',base:'původní ujetá vzdálenost',f:[direct(a,b,'Při stejné rychlosti se za delší dobu ujede delší vzdálenost.')],prompt:`Na cyklostezce ujel Pavel za ${a} min celkem § km. Kolik kilometrů by tímhle tempem ujel za ${b} min?`};
+   }
+  }
+ }
+ function solve(model,v,realistic){
   const {f}=model,k=x=>x.b/x.a;
   const times=items=>items.reduce((x,y)=>x*k(y),v);
   const formula=items=>num(v)+items.map(x=>' · ('+num(x.b)+'/'+num(x.a)+')').join('');
@@ -79,10 +137,22 @@
   }else{
    candidates.push(wrong(f.map(x=>({a:x.b,b:x.a})),'Oba poměry jste použili obráceně. Posuďte zvlášť, která změna výsledek zvětšuje a která zmenšuje.'));
   }
+  if(realistic){
+   if(f.length===1){
+    candidates.splice(1,0,
+     {value:v,formula:num(v),hint:'Ponechali jste původní hodnotu. Je potřeba ji přepočítat na nový údaj.'},
+     {value:2*value-v,formula:'2 · ('+formula(f)+') − '+num(v),hint:'Změnu proti původní hodnotě jste započítali dvakrát.'});
+   }else{
+    candidates.push({value:v,formula:num(v),hint:'Ponechali jste původní hodnotu. Započítejte obě změny.'});
+   }
+   const nearby=c=>c.value>=value*0.42&&c.value<=value*2.7;
+   // Keep the intended mm-to-cm mistake as a secondary choice, not a random outlier.
+   return {value,candidates:candidates.filter(c=>nearby(c)||c.factor!==undefined),expression:formula(f)};
+  }
   return {value,candidates,expression:formula(f)};
  }
- function formatProblem(model,v){
-  const {value,candidates,expression}=solve(model,v);
+ function formatProblem(model,v,realistic){
+  const {value,candidates,expression}=solve(model,v,realistic);
   // Match trailing-zero profiles as well as precision, so the correct answer does not stand out.
   const profile=(x,d)=>d?d-fixed(x,d).split(',')[1].replace(/0+$/,'').length:0;
   function choose(d,requireExact,requireStyle,exactWrong=false){
@@ -101,18 +171,20 @@
   }
   return choose(0,true,true,true)||choose(1,true,true,true)||choose(2,true,true,true)||choose(0,true,true)||choose(1,true,true)||choose(2,true,true)||choose(1,false,true)||choose(2,false,true)||choose(0,false,true);
  }
- function create(seed,assigned={}){
+ function create(seed,assigned={},version=1){
   const result={};
   for(let i=1;i<=12;i++){
    const random=rng((Number(seed)^Math.imul(i,0x9e3779b9))>>>0),ri=(a,b)=>a+Math.floor(random()*(b-a+1)),pick=a=>a[ri(0,a.length-1)];
    const obs=assigned[i], id=3*i-2, next=i===12?1:id+3;
    let model,answer,v;
    for(let tries=0;tries<40;tries++){
-    model=question(i,pick,ri,'§');
+    model=version===1?question(i,pick,ri,'§'):revisedQuestion(i,pick,ri);
+    if(model.retry)continue;
     const ratio=model.f.reduce((value,r)=>value*r.b/r.a,1);
     if(model.f.length>1&&Math.abs(ratio-1)<1e-8)continue;
     const [cn,cd]=ratioParts(ratio);
     if(obs)v=obs.count;
+    else if(version!==1)v=model.value;
     else if(i<3){
      v=cn*cd*ri(i===1?7:2,i===1?18:6);
     }else{
@@ -123,7 +195,7 @@
      const upper=Math.max(lower,Math.floor(goal[1]*scale/cn));
      v=cd*ri(lower,upper)/scale;
     }
-    answer=formatProblem(model,v);
+    answer=formatProblem(model,v,version!==1&&!obs);
     if(answer)break;
    }
    if(!answer)throw Error('Nepodařilo se vytvořit tři různé možnosti u úlohy '+i+'.');
@@ -135,7 +207,7 @@
    steps.push({label:`Vynásobíme: ${model.base} krát ${model.f.length===1?'přepočítací poměr':'oba přepočítací poměry'}.`,formula:'x = '+expression});
    steps.push({label:rounded?'Vyjádříme výsledek v požadované přesnosti.':'Výsledek v požadovaných jednotkách.',formula:'x '+(rounded?'≈ ':'= ')+answer.answer});
    const options=[{correct:true,to:next,answer:answer.answer},...answer.wrong.map((w,j)=>({correct:false,to:id+j+1,answer:w.answer}))];
-   result[id]={id,system:i,position:i,title:titles[i-1],category:category[i-1],difficulty:i<3?'warmup':[6,8].includes(i)?'compound':'standard',prompt:model.prompt.replace('§',num(v))+rounding,formula:'',steps,options:shuffle(options,random)};
+   result[id]={id,system:i,position:i,title:(version===1?titles:revisedTitles)[i-1],category:version!==1&&i===12?'Slovní úloha':category[i-1],difficulty:i<3?'warmup':[6,8].includes(i)?'compound':'standard',prompt:model.prompt.replace('§',num(v))+rounding,formula:'',steps,options:shuffle(options,random)};
    if(obs)result[id].observation={...obs,masked:'',maskedPrompt:model.prompt.replace('§','▢')+rounding};
    for(const [j,w] of answer.wrong.entries()){
     result[id+j+1]={id:id+j+1,parent:id,answer:w.answer,explanation:`${w.hint} Tomuto výsledku odpovídá výpočet ${w.formula}.`};
