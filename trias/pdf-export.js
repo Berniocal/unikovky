@@ -9,7 +9,7 @@ function tex(s){
  .replace(/▢/g,'\\boxed{\\ ?\\ }').replace(/;/g,';\\quad ')
  .replace(/(\d+(?:,\d+)?)\/(\d+(?:,\d+)?)/g,(_,a,b)=>'\\frac{'+a+'}{'+b+'}')
  .replace(/(\d),(\d)/g,'$1{,}$2')
- .replace(/\b(Kč|cm|min|s|m|h|l|j\.)(?=\s|$|\^|;)/g,'\\,\\mathrm{$1}')
+ .replace(/\b(Kč|cm|km|min|stran|s|m|h|l|j\.)(?=\s|$|\^|;)/g,'\\,\\mathrm{$1}')
  .replace(/\b(Ano|Ne)\b/g,'\\text{$1}');
 }
 function solution(c){return c.steps.map(s=>({label:s.label,formula:tex(s.formula)}));}
