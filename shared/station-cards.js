@@ -59,7 +59,7 @@ async function card(game,c,word,seed,count,tex,mathImage){
   text(c.observation?.maskedPrompt||c.prompt,15);
   const picture=c.observation?.maskedDiagramSvg||c.diagramSvg;
   if(picture){const d=await diagramImage(picture,300);ctx.drawImage(d.img,left+(available-d.width)/2,y,d.width,d.height);y+=d.height+4;}
-  else await formula(c.observation?.masked||c.formula,20);
+  else {const f=c.observation?.masked??c.formula;if(f)await formula(f,20);}
   for(let i=0;i<c.options.length;i++){
    const opt=c.options[i],m=await mathImage(tex(opt.answer),available-324,19);
    const h=Math.max(52,m.height+14);

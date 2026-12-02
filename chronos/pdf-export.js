@@ -3,8 +3,8 @@
 'use strict';
 const SUP='¹²³⁴⁵⁶';
 function tex(s){
- return String(s).replace(/√\(((?:[^()]|\([^()]*\))*)\)/g,'\\sqrt{$1}')
- .replace(/²/g,'^{2}').replace(/−/g,'-').replace(/·/g,'\\cdot ')
+ return String(s).replace(/[{}]/g,m=>'\\'+m).replace(/√\(((?:[^()]|\([^()]*\))*)\)/g,'\\sqrt{$1}')
+ .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,s=>'^{'+Array.from(s,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')+'}').replace(/−/g,'-').replace(/·/g,'\\cdot ')
  .replace(/≈/g,'\\approx ').replace(/Δ/g,'\\Delta ')
  .replace(/▢/g,'\\boxed{\\ ?\\ }').replace(/;/g,';\\quad ')
  .replace(/(\d),(\d)/g,'$1{,}$2')
@@ -54,8 +54,8 @@ async function exercise(c,solved){
  y=textBlock(ctx,c.observation&&!solved?(c.observation.maskedPrompt||c.prompt):c.prompt,0,y,width,14)+7;
  const draw=async(f,em=18,x=0)=>{const m=await mathImage(f,width-x,em);ctx.drawImage(m.img,x,y,m.width,m.height);y+=m.height+8;};
  const picture=c.observation&&!solved?c.observation.maskedDiagramSvg:c.diagramSvg;
- if(picture){const {diagramImage}=await import(new URL('../shared/station-cards.js?v=6',location.href).href);const d=await diagramImage(picture,330);ctx.drawImage(d.img,(width-d.width)/2,y,d.width,d.height);y+=d.height+6;}
- else await draw(tex(c.observation&&!solved?c.observation.masked:c.formula),19);
+ if(picture){const {diagramImage}=await import(new URL('../shared/station-cards.js?v=7',location.href).href);const d=await diagramImage(picture,330);ctx.drawImage(d.img,(width-d.width)/2,y,d.width,d.height);y+=d.height+6;}
+ else {const formula=c.observation&&!solved?c.observation.masked:c.formula;if(formula)await draw(tex(formula),19);}
  if(solved){
   for(const step of solution(c)){y=textBlock(ctx,step.label,0,y,width,13,'normal','#465661')+3;await draw(step.formula,17,12);}
  }else{
@@ -97,7 +97,7 @@ function paperPlan(cards,word){
 const stationNo=n=>String(n).padStart(2,'0');
 async function downloadPaper(cards,seed,word){
  const plan=paperPlan(cards,word);await ready();
- const {downloadStationCards}=await import(new URL('../shared/station-cards.js?v=6',location.href).href);
+ const {downloadStationCards}=await import(new URL('../shared/station-cards.js?v=7',location.href).href);
  await downloadStationCards('chronos',plan,seed,window.jspdf.jsPDF,tex,mathImage);
 }
 
