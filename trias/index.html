@@ -1257,13 +1257,14 @@ QRCode.createBytes = function(buffer, rsBlocks) {
 
 module.exports = QRCode;
 
-}},cache={};function require(id){if(cache[id])return cache[id].exports;const m={exports:{}};cache[id]=m;modules[id](m,m.exports,require);return m.exports;}return require('./index');})();</script><script src="./tasks.js?v=trias-1"></script><script src="../shared/routes.js?v=trias-1"></script><script src="../shared/pdf-progress.js?v=1"></script><script src="../shared/teacher-prep.js?v=2"></script>
+}},cache={};function require(id){if(cache[id])return cache[id].exports;const m={exports:{}};cache[id]=m;modules[id](m,m.exports,require);return m.exports;}return require('./index');})();</script><script src="./tasks.js?v=trias-2"></script><script src="../shared/routes.js?v=trias-1"></script><script src="../shared/pdf-progress.js?v=1"></script><script src="../shared/teacher-prep.js?v=2"></script>
 <script>
 'use strict';
 // Each start number identifies one team route. All 36 routes use the same physical QR labels.
 
-/* Deterministic exercise sets. Version 1: the same seed gives the same exercises on all devices. */
+/* Versioned deterministic exercise sets keep already printed entry codes playable. */
 const params=new URLSearchParams(location.search);
+const taskVersion=params.get('hra')==='1'&&params.get('ulohy')!=='2'?1:2;
 const normalizeSet=v=>/^(?:0|[1-9]\d{0,8})$/.test(String(v??''))?String(v):'0';
 const activeSet=normalizeSet(params.get('sada'));
 const activeLength=[6,8,12].includes(Number(params.get('delka')))?Number(params.get('delka')):12;
@@ -1296,7 +1297,7 @@ function envAssignments(seed,config){
  c.rows.forEach(([question,count],i)=>{out[order[i]]={question,count};});
  return out;
 }
-function variantCards(seed,config=activeEnv){return window.TriasTasks.create(seed,envAssignments(seed,config));}
+function variantCards(seed,config=activeEnv){return window.TriasTasks.create(seed,envAssignments(seed,config),taskVersion);}
 function gameCards(seed,config=activeEnv){
  const all=variantCards(seed,config),selected=selectionOrder(seed).slice(0,activeLength);
  const tasks=selected.map(kind=>all[3*kind-2]).sort((a,b)=>{
@@ -1323,14 +1324,14 @@ function buildCards(start){
  if(!generatedRoutes)generatedRoutes=triasRoutes(activeSet,activeWord,activeEnv,activeRouteCode);
  return generatedRoutes[start];
 }
-const KEY='trias.qr.team.v3.progress'+(activeRouteCode?'.route1.'+activeRouteCode:'')+(activeLength===12?'':'.length'+activeLength)+(activeSet==='0'?'':'.set1.'+activeSet)+(activeWord===DEFAULT_WORD?'':'.word1.'+encodeWord(activeWord))+(activeEnv.rows.length?'.env1.'+envEncode(activeEnv):'');
+const KEY='trias.qr.team.v3.progress'+(taskVersion===2?'.tasks2':'')+(activeRouteCode?'.route1.'+activeRouteCode:'')+(activeLength===12?'':'.length'+activeLength)+(activeSet==='0'?'':'.set1.'+activeSet)+(activeWord===DEFAULT_WORD?'':'.word1.'+encodeWord(activeWord))+(activeEnv.rows.length?'.env1.'+envEncode(activeEnv):'');
 const qrTokens={"1": "ALFA-QR1-fcbcdf1c8bae01ad", "2": "ALFA-QR1-0120c7eb6058e0d9", "3": "ALFA-QR1-355866a38c0aa905", "4": "ALFA-QR1-43041b45686e7889", "5": "ALFA-QR1-89e3e2b797e0131b", "6": "ALFA-QR1-916156b5e8499574", "7": "ALFA-QR1-94b95a0641473e79", "8": "ALFA-QR1-a1d4f07ee66555df", "9": "ALFA-QR1-fcf2a4a359a87851", "10": "ALFA-QR1-c699983e90fbae45", "11": "ALFA-QR1-c312ab5e67bdaa12", "12": "ALFA-QR1-26492ae0ad8c1475", "13": "ALFA-QR1-5dff98c7555854f1", "14": "ALFA-QR1-c35d3795cf68540b", "15": "ALFA-QR1-315ad9e8c54a3768", "16": "ALFA-QR1-7a29331fe78e7826", "17": "ALFA-QR1-2aaa27fb2637d29c", "18": "ALFA-QR1-f3a0265b810860da", "19": "ALFA-QR1-f3ae5a547a71efa3", "20": "ALFA-QR1-c71269c63494f145", "21": "ALFA-QR1-af36dfb1c6d429e9", "22": "ALFA-QR1-397c31ef15a6253f", "23": "ALFA-QR1-69bef04ea8bd0a51", "24": "ALFA-QR1-7291d445fa541c13", "25": "ALFA-QR1-2e7b4c1dc694b2d5", "26": "ALFA-QR1-527fc0868e0436bc", "27": "ALFA-QR1-82c68d782c0c2392", "28": "ALFA-QR1-23e26812a75e4629", "29": "ALFA-QR1-92b1b3ebbe5fb1ec", "30": "ALFA-QR1-aa9d96327d29bbf1", "31": "ALFA-QR1-38d742d9286bcf69", "32": "ALFA-QR1-657a696da0453767", "33": "ALFA-QR1-fb2b5e48ddcbd1c4", "34": "ALFA-QR1-3317ec2766af1ad5", "35": "ALFA-QR1-bd3382e841cf393c", "36": "ALFA-QR1-7c1ea8fb7347989d"};
 const tokenIndex=Object.fromEntries(Object.entries(qrTokens).map(([id,t])=>[t,Number(id)]));
 const app=document.getElementById('app');
 const studentMode=new URLSearchParams(location.search).get('hra')==='1';
 let selectedSet=activeSet,selectedWord=activeWord,selectedEnv=activeEnv;
 function missionHash(){const h=new URLSearchParams();h.set('m',encodeWord(selectedWord));const e=envEncode(selectedEnv);if(e)h.set('e',e);return h.toString();}
-function gameURL(input){const u=new URL(input);if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))throw Error('Zadejte veřejnou HTTPS adresu této stránky.');u.hash=missionHash();u.searchParams.delete('rezim');u.searchParams.set('hra','1');u.searchParams.set('sada',selectedSet);u.searchParams.set('delka',activeLength);u.searchParams.set('trasa',selectedRouteCode);return u.href;}
+function gameURL(input){const u=new URL(input);if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))throw Error('Zadejte veřejnou HTTPS adresu této stránky.');u.hash=missionHash();u.searchParams.delete('rezim');u.searchParams.set('hra','1');u.searchParams.set('ulohy',String(taskVersion));u.searchParams.set('sada',selectedSet);u.searchParams.set('delka',activeLength);u.searchParams.set('trasa',selectedRouteCode);return u.href;}
 function urlTooLong(input){try{return gameURL(input).length>2900;}catch(e){return false;}}
 function showEntryQR(input){const box=document.getElementById('entry-qr'),link=document.getElementById('entry-url'),msg=document.getElementById('qr-msg');box.replaceChildren();box.disabled=true;link.removeAttribute('href');try{const url=gameURL(input);if(new URL(url).hostname==='localhost'||new URL(url).hostname==='127.0.0.1')throw Error('Lokální adresa na telefonu žáků nefunguje. Zadejte veřejnou HTTPS adresu.');const qr=new window.AlfaQR(-1,1);qr.addData(url);qr.make();const n=qr.getModuleCount();const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',`0 0 ${n+8} ${n+8}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','QR kód pro vstup do hry');svg.setAttribute('shape-rendering','crispEdges');const bg=document.createElementNS(svg.namespaceURI,'rect');bg.setAttribute('width',n+8);bg.setAttribute('height',n+8);bg.setAttribute('fill','white');svg.append(bg);let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))d+=`M${x+4} ${y+4}h1v1h-1z`;const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',d);path.setAttribute('fill','#000');svg.append(path);box.append(svg);link.href=url;link.textContent='Otevřít hru pro žáky';msg.textContent='Kliknutím zvětšíte QR kód na celou obrazovku.';box.disabled=false;}catch(e){msg.textContent=urlTooLong(input)?'Otázky jsou pro jeden QR kód příliš dlouhé. Zkraťte jejich text.':(e.message||'QR kód nelze vytvořit.');}}
 function teacher(){let paperMode=params.get('rezim')==='papir';app.innerHTML=`<section class="panel teacher-simple"><div class="eyebrow">Matematika · 7. třída</div><a class="small entry-link" href="../">← Všechny únikovky</a><h1>TRIAS – Záchrana horské stanice</h1><p class="muted">Přímá a nepřímá úměrnost, jednoduchá a dvojitá trojčlenka. Po bouři musíte obnovit provoz horské stanice.</p>${window.BernioTeacherPrep({length:activeLength,stationCount,set:selectedSet,word:selectedWord,esc})}</section><dialog id="qr-dialog" class="qr-dialog" aria-label="Vstupní QR kód"><button id="qr-close" type="button" aria-label="Zavřít QR kód">✕ Zavřít</button><div id="qr-large"></div></dialog>`;
