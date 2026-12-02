@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 require('../nadir/tasks.js');global.window=globalThis;require('../shared/routes.js');
 const {create,selection}=NadirTasks;
-function calc(text){
+function calc(text,requireGrouping=false){
  const tokens=text.replaceAll('−','-').match(/\d+|[-+·:()[\]{}]/g);
  assert.equal(tokens.join(''),text.replaceAll('−','-').replace(/\s/g,''));
  let i=0;
@@ -13,27 +13,32 @@ function calc(text){
   assert.match(t,/^\d+$/);return Number(t);
  }
  function product(){
-  let n=atom();
+  let n=atom(),operations=[];
   while(['·',':'].includes(tokens[i])){
-   const op=tokens[i++],right=atom();
+   const op=tokens[i++],right=atom();operations.push(op);
    if(op===':'){assert.ok(right!==0&&n%right===0,text);n/=right;}else n*=right;
   }
+  if(requireGrouping&&operations.includes(':'))assert.equal(operations.length,1,'Dělení sousedí s násobením nebo dělením bez závorek: '+text);
   return n;
  }
  function sum(){let n=product();while(['+','-'].includes(tokens[i])){const op=tokens[i++],right=product();n+=op==='+'?right:-right;}return n;}
  const value=sum();assert.equal(i,tokens.length,text);return value;
 }
+assert.equal(calc('[24 : 3] · 2',true),16);
+assert.equal(calc('24 : [3 · 2]',true),4);
+assert.equal(calc('2 · 3 · 4',true),24);
+for(const text of ['24 : 3 · 2','2 · 24 : 3','24 : 3 : 2'])assert.throws(()=>calc(text,true),/bez závorek/);
 function verify(cards){
  for(const card of Object.values(cards).filter(x=>x.system)){
   const right=card.options.find(x=>x.correct);
   const number=x=>Number(x.replaceAll('−','-'));
   assert.equal(card.options.filter(o=>o.correct).length,1);
   assert.equal(new Set(card.options.map(o=>o.answer)).size,3);
-  assert.equal(number(right.answer),calc(card.formula),card.formula);
+  assert.equal(number(right.answer),calc(card.formula,true),card.formula);
   assert.equal(number(right.answer),calc(card.steps.at(-1).formula));
   for(const opt of card.options){
    assert.notEqual(number(opt.answer),0);
-   if(!opt.correct){assert.equal(cards[opt.to].parent,card.id);assert.equal(cards[opt.to].answer,opt.answer);assert.equal(calc(cards[opt.to].work),number(opt.answer),cards[opt.to].explanation);}
+   if(!opt.correct){assert.equal(cards[opt.to].parent,card.id);assert.equal(cards[opt.to].answer,opt.answer);assert.equal(calc(cards[opt.to].work,true),number(opt.answer),cards[opt.to].explanation);}
   }
  }
 }
