@@ -41,7 +41,6 @@ function variantCards(seed,config=activeEnv){
  const b=candidates.length?pick(candidates):pick(pool.filter(x=>x!==N));
  const ds=thirds(N,b),d=ds.length?pick(ds):pick(pool.filter(x=>x!==b&&x!==N));
  const token='§';
- const schoolPrefix=extra?'Ke zjištěnému počtu přičtěte '+extra+'. Tak získáte číslo pro první údaj. ':'';
  const first=extra?'('+token+' + '+extra+')':token;
  let f,prompt,correct,wrong,why,steps=[];
  const T=(label,formula)=>steps.push({label,formula:String(formula)});
@@ -72,10 +71,20 @@ function variantCards(seed,config=activeEnv){
    [1,'Číslo 1 sice dělí všechna čísla, ale nemusí být největším společným dělitelem. Hledejte další společné prvočinitele.'],
    [max,'Vybrali jste největší zadané číslo, ale hledaný dělitel nesmí být větší než nejmenší z nich.'],sumError
   ];
-  if(isL){const e=errors.splice(2,1)[0];errors.unshift(e);}else{errors.unshift([commonMax,'Ze společných prvočísel jste vzali nejvyšší počty výskytů. U společného dělitele je nutné vzít nejnižší počty, aby výsledek dělil každé číslo.']);}
-  if(xs.length===3)errors.unshift(pairError);
-  if(priority==='sum')errors.unshift(sumError);
-  choose(r,errors,u);
+  const plausible=[];
+  for(const p of [...new Set(parts)]){
+   plausible.push([r/p,'V rozkladu jste vynechali jeden prvočinitel '+p+'. Získali jste '+factors(cf(r/p))+' místo úplného součinu. Porovnejte počty výskytů čísla '+p+' v jednotlivých rozkladech.']);
+   plausible.push([r*p,'V rozkladu jste započítali prvočinitel '+p+' o jedenkrát více. Váš součin je '+factors(cf(r*p))+'. Porovnejte počty výskytů čísla '+p+' v jednotlivých rozkladech.']);
+  }
+  if(isL)plausible.push(errors[2]);else{
+   plausible.push([commonMax,'Ze společných prvočísel jste vzali nejvyšší počty výskytů. U společného dělitele je nutné vzít nejnižší počty. Porovnejte rozklady čísel '+xs.join(', ')+'.']);
+   plausible.push(errors[2]);
+   for(const p of [...new Set(parts)])for(const q of [...new Set(parts)])if(r%(p*q)===0&&r/(p*q)>1)plausible.push([r/(p*q),'Vynechali jste dva společné prvočinitele '+p+' a '+q+'. Zkontrolujte všechny společné činitele v rozkladech čísel '+xs.join(', ')+'.']);
+  }
+  const bounded=([v])=>v!=null&&v!==r&&(isL?v>=max:v<=min)&&v>=1;
+  for(let i=plausible.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[plausible[i],plausible[j]]=[plausible[j],plausible[i]];}
+  const preferred=[...(priority==='sum'?[sumError]:[]),...(xs.length===3&&bounded(pairError)?[pairError]:[]),...plausible.filter(e=>bounded(e)&&e[0]>1),...errors.filter(e=>bounded(e)&&e[0]>1),...plausible.filter(bounded),...errors.filter(bounded),...plausible,...errors];
+  choose(r,preferred,u);
   for(const n of xs)T(n===1?'Číslo 1 nemá prvočinitele.':'Rozložíme číslo '+n+' na prvočísla.',n+' = '+factors(cf(n)));
   T(isL?'Pro každé prvočíslo vezmeme nejvyšší počet jeho výskytů.':'Vezmeme pouze společné prvočinitele s nejnižším počtem výskytů.',factors(parts)+' = '+r);
   T(isL?'Ověříme dělitelnost výsledku všemi zadanými čísly.':'Ověříme, že výsledek dělí všechna zadaná čísla.',xs.map(n=>isL?r+' : '+n+' = '+r/n:n+' : '+r+' = '+n/r).join('; '));
@@ -117,7 +126,7 @@ function variantCards(seed,config=activeEnv){
  if(extra)steps.unshift({label:'Ke školnímu počtu přičteme uvedenou hodnotu.',formula:school+' + '+extra+' = '+N});
  // The full statement contains evaluated numbers, while the paper view hides only the observed value.
  c.formula=f.replace(first,String(N));c.prompt=prompt.replace(first,String(N));c.steps=steps;
- if(obs)c.observation={...obs,masked:f.replace('§','▢'),maskedPrompt:(extra&&f?schoolPrefix:'')+prompt.replace('§','▢')};
+ if(obs)c.observation={...obs,masked:f.replace('§','▢'),maskedPrompt:prompt.replace('§','▢')};
  c.inputs=c.system===1?[N,Number(f.split('; ')[1])]:[2,11].includes(c.system)?[N]:triple?[N,b,d]:[N,b];
  let j=0;for(const opt of c.options){if(opt.correct)opt.answer=correct;else{opt.answer=wrong[j];out[opt.to].answer=wrong[j];out[opt.to].explanation=why[j++];}}
  if(new Set(c.options.map(o=>o.answer)).size!==3||(!f.includes('§')&&!prompt.includes('§')))throw Error('Neplatné možnosti');
