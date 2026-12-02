@@ -1,5 +1,5 @@
 /* Shared printable station cards, matching the team sheets. */
-import {themes,illustration} from './team-sheet.js?v=trias-1';
+import {themes,illustration} from './team-sheet.js?v=nadir-1';
 const W=794,H=1123,S=2,M=36;
 const no=n=>String(n).padStart(2,'0');
 function round(ctx,x,y,w,h,r=8){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
