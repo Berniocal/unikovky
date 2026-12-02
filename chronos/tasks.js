@@ -29,6 +29,7 @@ function variantCards(seed,config=activeEnv){
   const ps=[...new Set(xs.flatMap(cf))].sort((a,b)=>a-b);
   const parts=ps.flatMap(p=>{const counts=xs.map(n=>cf(n).filter(q=>q===p).length);return Array(isL?Math.max(...counts):Math.min(...counts)).fill(p);});
   const distinct=product([...new Set(parts)]);
+  const commonMax=product(ps.flatMap(p=>{const counts=xs.map(n=>cf(n).filter(q=>q===p).length);return Array(Math.min(...counts)>0?Math.max(...counts):0).fill(p);}));
   const pair=xs.length===3?xs.slice(0,2).reduce(isL?cl:cg):null;
   const sumError=[sum,'Sečetli jste hodnoty '+xs.join(' + ')+'. Dělitelnost nelze určit sčítáním. Rozložte čísla na prvočinitele.'];
   const pairError=[pair,'Zohlednili jste jen první dvě čísla '+xs.slice(0,2).join(' a ')+'. Ověřte dělitelnost i vzhledem k třetímu číslu '+xs[2]+'.'];
@@ -45,6 +46,7 @@ function variantCards(seed,config=activeEnv){
    [1,'Číslo 1 sice dělí všechna čísla, ale nemusí být největším společným dělitelem. Hledejte další společné prvočinitele.'],
    [max,'Vybrali jste největší zadané číslo, ale hledaný dělitel nesmí být větší než nejmenší z nich.'],sumError
   ];
+  if(isL){const e=errors.splice(2,1)[0];errors.splice(1,0,e);}else{errors.unshift([commonMax,'Ze společných prvočísel jste vzali nejvyšší počty výskytů. U společného dělitele je nutné vzít nejnižší počty, aby výsledek dělil každé číslo.']);}
   if(xs.length===3)errors.unshift(pairError);
   if(priority==='sum')errors.unshift(sumError);
   choose(r,errors,u);
@@ -54,28 +56,28 @@ function variantCards(seed,config=activeEnv){
  }
  switch(c.system){
  case 1:{
-  const m=N*6,fs=cf(m),group=[fs[0]*fs[1],...fs.slice(2)].sort((a,b)=>a-b);
-  f='§ · 6';prompt='Rozložte hodnotu uvedeného součinu na prvočísla. Vyberte úplný prvočíselný rozklad.';
+  const m=obs?N*6:N,fs=cf(m),group=[fs[0]*fs[1],...fs.slice(2)].sort((a,b)=>a-b);
+  f=obs?'§ · 6':'§';prompt=obs?'Rozložte hodnotu uvedeného součinu na prvočísla. Vyberte úplný prvočíselný rozklad.':'Rozložte zadané číslo na prvočísla. Vyberte úplný prvočíselný rozklad.';
   choose(factors(fs),[[factors(group),'Součin je správný, ale '+fs[0]*fs[1]+' není prvočíslo. Rozložte i složené činitele.'],[factors(fs.slice(1)),'Chybí jeden činitel '+fs[0]+'. Vynásobte všechny uvedené činitele a porovnejte výsledek s '+m+'.']]);
-  T('Nejprve určíme rozkládané číslo.',N+' · 6 = '+m);let v=m;for(const p of fs){T('Dělíme prvočíslem '+p+'.',v+' : '+p+' = '+v/p);v/=p;}break;}
+  if(obs)T('Nejprve určíme rozkládané číslo.',N+' · 6 = '+m);let v=m;for(const p of fs){T('Dělíme prvočíslem '+p+'.',v+' : '+p+' = '+v/p);v/=p;}break;}
  case 2:{
-  const m=N*12,fs=cf(m);f='§ · 12';prompt='Kolik prvočísel je v úplném rozkladu hodnoty součinu? Opakující se prvočísla počítejte pokaždé.';
+  const m=obs?N*12:N,fs=cf(m);f=obs?'§ · 12':'§';prompt='Kolik prvočísel je v úplném rozkladu '+(obs?'hodnoty součinu':'zadaného čísla')+'? Opakující se prvočísla počítejte pokaždé.';
   choose(fs.length,[[new Set(fs).size,'Počítali jste jen různá prvočísla. Každý opakovaný činitel, například 2, se počítá znovu.'],[fs.length-1,'V rozkladu jste jeden prvočíselný činitel vynechali nebo dva spojili do složeného čísla. Dělte prvočísly až do podílu 1.'],[fs.length+1,'Započítali jste i číslo 1 na konci rozkladu. Jednička není prvočíslo.']]);
-  T('Vypočítáme součin.',N+' · 12 = '+m);T('Rozložíme na prvočísla.',m+' = '+factors(fs));T('Spočítáme všechny činitele včetně opakování.',fs.length);break;}
+  if(obs)T('Vypočítáme součin.',N+' · 12 = '+m);T('Rozložíme na prvočísla.',m+' = '+factors(fs));T('Spočítáme všechny činitele včetně opakování.',fs.length);break;}
  case 3:f='§; '+b;prompt='Určete nejmenší společný násobek obou čísel.';solve([N,b],true);break;
  case 4:f='§; '+b;prompt='Určete největší společný dělitel obou čísel.';solve([N,b],false);break;
  case 5:f='§; '+b+'; '+d;prompt='Určete nejmenší společný násobek všech tří čísel.';solve([N,b,d],true);break;
  case 6:f='§; '+b+'; '+d;prompt='Určete největší společný dělitel všech tří čísel.';solve([N,b,d],false);break;
- case 7:f='a = §; b = '+b;prompt='Dva zvony se rozezní současně. První zvoní každých a minut, druhý každých b minut. Za kolik minut se znovu rozezní současně poprvé?';solve([N,b],true,'min');break;
- case 8:f='a = §; b = '+b;prompt='V dílně je a mosazných a b ocelových koleček. Rozdělte všechna do co největšího počtu stejných sad. V každé sadě musí být stejný počet mosazných i stejný počet ocelových koleček jako v ostatních sadách. Kolik sad vytvoříte?';solve([N,b],false);break;
- case 9:f='a = §; b = '+b+'; c = '+d;prompt='Tři lišty mají délky a, b a c centimetrů. Rozřežte všechny na stejně dlouhé kusy bez zbytků, ztrátu řezem zanedbejte. Jak dlouhý může být nejdelší kus?';solve([N,b,d],false,'cm');break;
+ case 7:f='a = §; b = '+b;prompt='Dva zvony se rozezní současně. První zvoní každých a minut, druhý každých b minut. Za kolik minut se znovu rozezní současně poprvé?';T('Hledaný čas musí být násobkem obou intervalů.','a = '+N+'; b = '+b);solve([N,b],true,'min');break;
+ case 8:f='a = §; b = '+b;prompt='V dílně je a mosazných a b ocelových koleček. Rozdělte všechna do co největšího počtu stejných sad. V každé sadě musí být stejný počet mosazných i stejný počet ocelových koleček jako v ostatních sadách. Kolik sad vytvoříte?';T('Počet sad musí dělit oba počty beze zbytku.','a = '+N+'; b = '+b);solve([N,b],false);break;
+ case 9:f='a = §; b = '+b+'; c = '+d;prompt='Tři lišty mají délky a, b a c centimetrů. Rozřežte všechny na stejně dlouhé kusy bez zbytků, ztrátu řezem zanedbejte. Jak dlouhý může být nejdelší kus?';T('Délka kusu musí dělit všechny tři délky beze zbytku.','a = '+N+'; b = '+b+'; c = '+d);solve([N,b,d],false,'cm');break;
  case 10:f='a = §; b = '+b;prompt='Učeň tvrdí, že nejmenší společný násobek dvou čísel se vždy získá jejich sečtením. Opravte jeho postup a určete správný výsledek.';solve([N,b],true,'','sum');break;
  case 11:{
   f='§; '+b;prompt='Kolik různých kladných společných dělitelů mají uvedená čísla? Počítejte i číslo 1.';
   const g=cg(N,b),ds=Array.from({length:g},(_,i)=>i+1).filter(x=>g%x===0);
   choose(ds.length,[[g,'Určili jste největší společný dělitel, nikoli počet všech společných dělitelů. Vypište kladné dělitele čísla '+g+'.'],[ds.length-1,'V seznamu jste vynechali číslo 1. Patří mezi společné dělitele každých dvou kladných celých čísel.'],[ds.length+1,'Započítali jste navíc nulu. Nulou nelze dělit.'],[cf(g).length,'Počítali jste prvočinitele místo všech různých kladných dělitelů.'],[b,'Zaměnili jste počet dělitelů za druhé zadané číslo. Vypište společné dělitele a spočítejte je.']]);
   T('Společné dělitele hledáme mezi děliteli největšího společného dělitele.','D('+N+'; '+b+') = '+g);T('Vypíšeme jeho kladné dělitele.',ds.join('; '));T('Spočítáme je.',ds.length);break;}
- case 12:f='a = §; b = '+b+'; c = '+d;prompt='Tři kontrolky právě blikly současně. První bliká každých a sekund, druhá každých b sekund a třetí každých c sekund. Za kolik sekund opět poprvé bliknou všechny současně?';solve([N,b,d],true,'s');break;
+ case 12:f='a = §; b = '+b+'; c = '+d;prompt='Tři kontrolky právě blikly současně. První bliká každých a sekund, druhá každých b sekund a třetí každých c sekund. Za kolik sekund opět poprvé bliknou všechny současně?';T('Hledaný čas musí být násobkem všech tří intervalů.','a = '+N+'; b = '+b+'; c = '+d);solve([N,b,d],true,'s');break;
  }
  T('Výsledek',correct);c.formula=f.replace('§',String(N));c.prompt=prompt;c.steps=steps;
  if(obs)c.observation={...obs,masked:f.replace('§','▢'),maskedPrompt:prompt};
