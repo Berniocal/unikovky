@@ -84,7 +84,16 @@ function variantCards(seed,config=activeEnv){
   const bounded=([v])=>v!=null&&v!==r&&(isL?v>=max:v<=min)&&v>=1;
   for(let i=plausible.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[plausible[i],plausible[j]]=[plausible[j],plausible[i]];}
   const preferred=[...(priority==='sum'?[sumError]:[]),...(xs.length===3&&bounded(pairError)?[pairError]:[]),...plausible.filter(e=>bounded(e)&&e[0]>1),...errors.filter(e=>bounded(e)&&e[0]>1),...plausible.filter(bounded),...errors.filter(bounded),...plausible,...errors];
-  choose(r,preferred,u);
+  // Word problems specifically diagnose a wrong choice of mathematical method.
+  // Reserve one distractor for the opposite operation, irrespective of size.
+  const contextHint={
+   7:'Zvolili jste NSD intervalů '+xs.join(' a ')+' minut, a proto vám vyšlo '+g+' minut. Zvon ale nemůže zazvonit dříve než po uplynutí svého intervalu. Hledejte první kladný čas, který je násobkem obou intervalů.',
+   8:'Zvolili jste NSN počtů '+xs.join(' a ')+' koleček, tedy '+l+' sad. Nemůžete vytvořit více neprázdných stejných sad, než máte koleček méně početného druhu ('+min+'). Hledejte největší počet sad, kterým oba počty vydělíte beze zbytku.',
+   9:'Zvolili jste NSN délek '+xs.join(', ')+' cm, a proto vám vyšlo '+l+' cm. Kus nemůže být delší než nejkratší lišta ('+min+' cm). Hledejte největší délku, která dělí všechny tři délky beze zbytku.',
+   12:'Zvolili jste NSD intervalů '+xs.join(', ')+' sekund, tedy '+g+' sekund. Každá kontrolka musí nejprve dokončit svůj interval a případně jeho opakování. Hledejte první kladný čas, který je násobkem všech tří intervalů.'
+  }[c.system];
+  const swapped=[isL?g:l,contextHint];
+  choose(r,contextHint?[swapped,...preferred]:preferred,u);
   for(const n of xs)T(n===1?'Číslo 1 nemá prvočinitele.':'Rozložíme číslo '+n+' na prvočísla.',n+' = '+factors(cf(n)));
   T(isL?'Pro každé prvočíslo vezmeme nejvyšší počet jeho výskytů.':'Vezmeme pouze společné prvočinitele s nejnižším počtem výskytů.',factors(parts)+' = '+r);
   T(isL?'Ověříme dělitelnost výsledku všemi zadanými čísly.':'Ověříme, že výsledek dělí všechna zadaná čísla.',xs.map(n=>isL?r+' : '+n+' = '+r/n:n+' : '+r+' = '+n/r).join('; '));
