@@ -4,6 +4,7 @@ const themes={
  alfa:{title:'ALFA',subtitle:'Únik z vesmírné stanice',journal:'Letový deník',accent:'#36566f',light:'#edf3f7'},
  krypta:{title:'KRYPTA',subtitle:'Tajemství podzemního trezoru',journal:'Deník průzkumníků',accent:'#76562f',light:'#f5f0e7'},
  nautilus:{title:'NAUTILUS',subtitle:'Tajemství potopené lodi',journal:'Potápěčský deník',accent:'#28686b',light:'#edf5f4'},
+ chronos:{title:'CHRONOS',subtitle:'Únik z hodinové věže',journal:'Deník hodinářů',accent:'#53637e',light:'#edf1f8'},
  daidalos:{title:'DAIDALOS',subtitle:'Únik z antického labyrintu',journal:'Deník labyrintu',accent:'#846237',light:'#f6f1e5'}
 };
 function line(ctx,x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
@@ -33,6 +34,12 @@ function illustration(ctx,game,x,y,t){
   for(let j=0;j<6;j++){const a=j*Math.PI/3;line(ctx,95+5*Math.cos(a),48+5*Math.sin(a),95+14*Math.cos(a),48+14*Math.sin(a));}
   for(let j=0;j<5;j++){const a=Math.PI+j*Math.PI/4;line(ctx,95+35*Math.cos(a),47+35*Math.sin(a),95+46*Math.cos(a),47+46*Math.sin(a));}
   line(ctx,5,72,187,72);
+ }else if(game==='chronos'){
+  path(ctx,[[9,72],[9,27],[45,3],[81,27],[81,72],[9,72]]);
+  circle(ctx,45,39,23);circle(ctx,45,39,2);line(ctx,45,39,45,24);line(ctx,45,39,57,45);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;line(ctx,45+19*Math.sin(a),39+19*Math.cos(a),45+21*Math.sin(a),39+21*Math.cos(a));}
+  for(const [x,y,r] of [[116,33,23],[154,57,15]]){circle(ctx,x,y,r);circle(ctx,x,y,5);for(let i=0;i<12;i++){const a=i*Math.PI/6;line(ctx,x+r*Math.cos(a),y+r*Math.sin(a),x+(r+4)*Math.cos(a),y+(r+4)*Math.sin(a));}}
+  line(ctx,4,75,185,75);
  }else if(game==='daidalos'){
   // Original line drawing of an ancient labyrinth and columned gate.
   path(ctx,[[8,75],[8,7],[181,7],[181,75],[8,75]]);
