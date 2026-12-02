@@ -13,8 +13,8 @@
  }
  const num=n=>String(n).replaceAll('-','−');
  const atom=n=>n<0?'('+num(n)+')':num(n);
- const titles=['Součet se záporným číslem','Odčítání záporného čísla','Znaménko součinu','Dělení a znaménka','Násobení před sčítáním','Násobení a dělení zleva','Záporný výsledek v závorce','Hranaté závorky','Plus před závorkou','Dělení výrazu v závorce','Složené závorky','Vnořené závorky'];
- const categories=['Rozcvička','Rozcvička','Násobení','Dělení','Přednost násobení','Stejná přednost','Kulaté závorky','Hranaté závorky','Plus před závorkou','Přednost operací','Složený výraz','Složený výraz'];
+ const titles=['Součet se záporným číslem','Odčítání záporného čísla','Znaménko součinu','Dělení a znaménka','Násobení před sčítáním','Dělení v závorce','Záporný výsledek v závorce','Hranaté závorky','Plus před závorkou','Dělení výrazu v závorce','Složené závorky','Vnořené závorky'];
+ const categories=['Rozcvička','Rozcvička','Násobení','Dělení','Přednost násobení','Závorka určuje pořadí','Kulaté závorky','Hranaté závorky','Plus před závorkou','Přednost operací','Složený výraz','Složený výraz'];
  const step=(label,formula)=>({label,formula});
  const wrong=(value,work,hint)=>({value,work,hint});
  function model(i,r,a){
@@ -46,9 +46,9 @@
     wrong:[wrong((a-b)*c-d,`(${a} − ${b}) · ${c} − ${d}`,'Nejdřív jste sečetli první dvě čísla. Nejdřív ale patří na řadu násobení.'),wrong(a+b*c-d,`${a} + ${b*c} − ${d}`,'Součin záporného a kladného čísla jste zapsali jako kladný.')]
    };
    case 6:{const d=r(2,5);return {
-    expression:`${b*c*d} : (−${c}) · (−${d}) − §`,value:b*d*d-a,
-    steps:[step('Dělení a násobení mají stejnou přednost. Začněte zleva dělením.',`${b*c*d} : (−${c}) = −${b*d}`),step('Dva záporné činitele dají kladný součin.',`(−${b*d}) · (−${d}) = ${b*d*d}`),step('Nakonec odečtěte poslední číslo.',`${b*d*d} − ${a}`)],
-    wrong:[wrong(b-a,`${b*c*d} : ${c*d} − ${a}`,'Vynásobili jste dvě záporná čísla vpravo dřív, než jste dělili. Násobení a dělení stejné úrovně provádějte zleva.'),wrong(-b*d*d-a,`−${b*d*d} − ${a}`,'Při druhém kroku jste násobili dvě záporná čísla. Jejich součin má být kladný.')]
+    expression:`[${b*c*d} : (−${c})] · (−${d}) − §`,value:b*d*d-a,
+    steps:[step('Nejdřív vypočítejte dělení v hranaté závorce.',`${b*c*d} : (−${c}) = −${b*d}`),step('Dva záporné činitele dají kladný součin.',`(−${b*d}) · (−${d}) = ${b*d*d}`),step('Nakonec odečtěte poslední číslo.',`${b*d*d} − ${a}`)],
+    wrong:[wrong(b-a,`${b*c*d} : ${c*d} − ${a}`,'Vynásobili jste obě záporná čísla, i když druhé leží až za hranatou závorkou. Nejdřív vypočítejte podíl uvnitř závorky.'),wrong(-b*d*d-a,`−${b*d*d} − ${a}`,'Při druhém kroku jste násobili dvě záporná čísla. Jejich součin má být kladný.')]
    };}
    case 7:return {
     expression:`§ − (${b} − ${b+c}) · ${d}`,value:a+c*d,
