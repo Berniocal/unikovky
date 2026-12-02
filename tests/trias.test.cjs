@@ -3,11 +3,13 @@ const assert=require('node:assert/strict');
 require('../trias/tasks.js');
 global.window=globalThis;
 require('../shared/routes.js');
-const {create,selection}=TriasTasks;
+const {selection}=TriasTasks;
+const create=(seed,options)=>TriasTasks.create(seed,options,2);
 const asNumber=t=>Number(t.replace(',','.'));
 const rational=t=>t.split('/').map(asNumber).reduce((a,b)=>a/b);
+const numbers=card=>card.prompt.match(/\d+(?:,\d+)?(?:\/\d+(?:,\d+)?)?/g).map(rational);
 function independent(card){
- const data=card.prompt.match(/\d+(?:,\d+)?(?:\/\d+(?:,\d+)?)?/g).map(rational);
+ const data=numbers(card);
  const [a,b,c,d,e]=data;
  switch(card.system){
   case 1:case 3:case 5:case 11:case 12:return b*c/a;
@@ -82,3 +84,28 @@ for(let count=1;count<=999;count++){
  }
 }
 console.log('250 generated variants, 11,988 school tasks, 60 checks of all mobile team routes.');
+const inRange=(x,min,max,prompt)=>assert.ok(x>=min-1e-8&&x<=max+1e-8,prompt+' ('+x+')');
+for(let seed=0;seed<1500;seed++){
+ const cards=create(seed*965493);
+ verify(cards);
+ for(const task of Object.values(cards).filter(x=>x.system)){
+  const [a,b,c,d,e]=numbers(task);
+  const check=(x,min,max)=>inRange(x,min,max,task.prompt);
+  const result=independent(task);
+  switch(task.system){
+   case 1:check(b/a,45,80);break; // Kč per map
+   case 2:check(b,18,60); break;
+   case 3:check(b/a,0.02,0.05);check(result,0.5,2.5);break; // l per metre, total litres
+   case 4:check(a*b/60,12,50);break; // km travelled
+   case 5:check(b/a,0.18,0.24);break; // l per kg
+   case 6:check(b/(a*c),25,40);check(e/(d*result),25,40);assert.notEqual(b,e);break; // l/min per pump
+   case 7:check(b/a,10,25);break; // m per cm
+   case 8:check(c/(a*b),12,24);check(result/(d*e),12,24);break; // pages/min per printer
+   case 9:check(a*b,110,400);break; // litres in the barrel
+   case 10:check(b,16,42);assert.ok(task.options.some(o=>!o.correct&&asNumber(o.answer.split(' ')[0])===b*d));break;
+   case 11:check(b/a,1.6,2.4);break; // litres per kg
+   case 12:check(60*b/a,10.8,16.8);break; // km/h
+  }
+ }
+}
+console.log('Real-world bounds verified for 18,000 revised prompts.');
