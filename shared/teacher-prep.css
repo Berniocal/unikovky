@@ -1,11 +1,7 @@
+.prep-flow{margin:0;padding:0;list-style:none}
 .prep-step{border-top:1px solid var(--line);margin-top:24px;padding-top:20px;scroll-margin-top:16px}
 .prep-step h2{margin:0 0 12px}
-.prep-step .simple-steps{margin-top:12px}
-.prep-step .school-content{padding-top:0}
-.prep-step .teacher-exports{margin-top:16px;padding-top:16px}
-.prep-summary{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none}
-.prep-summary li{padding:5px 10px;border:1px solid var(--line);border-radius:8px;font-size:.88rem}
-.prep-help{border-top:1px solid var(--line);margin-top:22px;padding-top:14px}
-.prep-help summary{cursor:pointer;font-weight:700}
+.prep-step .length-choice{margin-top:0}
+.prep-step .prep-field-label{display:block;font-size:.95rem;font-weight:600}
 .prep-step [hidden]{display:none!important}
-#prep-output-status:empty{display:none}
+.prep-warning:empty,#pdf-status:empty{display:none}
