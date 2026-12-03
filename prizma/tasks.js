@@ -33,7 +33,8 @@ const info=[
  ['Druhé odjištění','Záporný činitel a vzorec'],['Otevření kopule','Seskupení a rozdíl čtverců']
 ];
 function model(i,r){
- const a=r(2,5),b=r(2,6),g=r(2,8),q=r(2,5), k=r(2,4),m=r(2,5),h=r(2,6), u=r(2,4),sign=r(0,1)?1:-1;
+ const a=r(2,5),b=r(2,6),g=r(2,8),k=r(2,4),h=r(2,6),sign=r(0,1)?1:-1;
+ const coprime=(u,v)=>{while(gcd(u,v)!==1)v++;return v;};
  switch(i){
  case 1:{
   const inner=pol([a,'x'],[-1,'']), outer=g+'x', expr=pol([g*a,'x²'],[-g,'x']);
@@ -73,18 +74,18 @@ function model(i,r){
   return {expr,answer,steps:[step('Při odmocnění prvního čtverce odmocníme i jmenovatel.',A+'; '+B),step('Ověříme, že prostřední člen je dvojnásobný součin se správným znaménkem.',(sign<0?'−':'')+fraction(2*b,d)+'xy'),step('Sestavíme druhou mocninu dvojčlenu.',answer)],wrong:[wrong(sq(bin(A,B,sign>0?'−':'+')),'Zlomek ve vzorci nemění pravidlo pro znaménko prostředního členu.'),wrong(sq(bin(fraction(1,d*d)+'x',B,op)),'Ve vzorci potřebujete základ čtverce. Odmocněte i jmenovatel prvního koeficientu.')]};
  }
  case 10:{
-  const out=g+'xy',A=a+'x',B=b+'y',expr=pol([g*a*a,'x³y'],[-g*b*b,'xy³']),answer=out+wrap(bin(A,B,'−'))+wrap(bin(A,B));
-  return {expr,answer,steps:[step('Nejdřív vytkneme společný jednočlen.',out+wrap(pol([a*a,'x²'],[-b*b,'y²']))),step('Rozdíl čtverců v závorce rozložíme podle vzorce.',answer)],wrong:[wrong(out+sq(bin(A,B,'−')),'Rozdíl čtverců není čtverec rozdílu. Zkontrolujte, jestli by po umocnění nevznikl prostřední člen.'),wrong(g+'x'+wrap(bin(A,B,'−'))+wrap(bin(A,B)),'Z obou původních členů se vytýká kromě x také y. Vynásobením vnějšího činitele zkontrolujte oba exponenty.')]};
+  const c=coprime(a,b),out=g+'xy',A=a+'x',B=c+'y',expr=pol([g*a*a,'x³y'],[-g*c*c,'xy³']),answer=out+wrap(bin(A,B,'−'))+wrap(bin(A,B));
+  return {expr,answer,steps:[step('Nejdřív vytkneme společný jednočlen.',out+wrap(pol([a*a,'x²'],[-c*c,'y²']))),step('Rozdíl čtverců v závorce rozložíme podle vzorce.',answer)],wrong:[wrong(out+sq(bin(A,B,'−')),'Rozdíl čtverců není čtverec rozdílu. Zkontrolujte, jestli by po umocnění nevznikl prostřední člen.'),wrong(g+'x'+wrap(bin(A,B,'−'))+wrap(bin(A,B)),'Z obou původních členů se vytýká kromě x také y. Vynásobením vnějšího činitele zkontrolujte oba exponenty.')]};
  }
  case 11:{
-  const out='−'+g+'xy',A=a+'x',B=b+'y',expr=pol([-g*a*a,'x³y'],[2*g*a*b,'x²y²'],[-g*b*b,'xy³']),answer=out+sq(bin(A,B,'−'));
-  return {expr,answer,steps:[step('Vytkneme záporný jednočlen a obrátíme znaménka všech členů.',out+wrap(pol([a*a,'x²'],[-2*a*b,'xy'],[b*b,'y²']))),step('Uvnitř závorky poznáme druhou mocninu rozdílu.',answer)],wrong:[wrong(out+sq(bin(A,B)),'Při vytýkání záporného činitele se mění znaménko každého členu. Zkontrolujte prostřední člen.'),wrong(g+'xy'+sq(bin(A,B,'−')),'Vnější činitel má zůstat záporný. Zkontrolujte znaménko prvního členu po roznásobení.')]};
+  const c=coprime(a,b),out='−'+g+'xy',A=a+'x',B=c+'y',expr=pol([-g*a*a,'x³y'],[2*g*a*c,'x²y²'],[-g*c*c,'xy³']),answer=out+sq(bin(A,B,'−'));
+  return {expr,answer,steps:[step('Vytkneme záporný jednočlen a obrátíme znaménka všech členů.',out+wrap(pol([a*a,'x²'],[-2*a*c,'xy'],[c*c,'y²']))),step('Uvnitř závorky poznáme druhou mocninu rozdílu.',answer)],wrong:[wrong(out+sq(bin(A,B)),'Při vytýkání záporného činitele se mění znaménko každého členu. Zkontrolujte prostřední člen.'),wrong(g+'xy'+sq(bin(A,B,'−')),'Vnější činitel má zůstat záporný. Zkontrolujte znaménko prvního členu po roznásobení.')]};
  }
  case 12:{
-  const L=bin('y',String(b),'−'), A=k+'x', B=String(h);
-  const expr=pol([k*k,'x²y'],[-k*k*b,'x²'],[-h*h,'y'],[h*h*b,'']);
+  const c=coprime(k,h),L=bin('y',String(b),'−'), A=k+'x', B=String(c);
+  const expr=pol([k*k,'x²y'],[-k*k*b,'x²'],[-c*c,'y'],[c*c*b,'']);
   const answer=wrap(L)+wrap(bin(A,B,'−'))+wrap(bin(A,B));
-  return {expr,answer,steps:[step('Seskupíme první a poslední dvojici členů.',k*k+'x²'+wrap(L)+' − '+h*h+wrap(L)),step('Vytkneme celou společnou závorku.',wrap(L)+wrap(pol([k*k,'x²'],[-h*h,'']))),step('Ve druhé závorce použijeme rozdíl čtverců.',answer)],wrong:[wrong(wrap(L)+sq(bin(A,B,'−')),'Ve druhé závorce po vytknutí není prostřední člen. Máme rozdíl čtverců, ne čtverec rozdílu.'),wrong(wrap(bin('y',String(b)))+wrap(bin(A,B,'−'))+wrap(bin(A,B)),'Společná závorka vzniká z prvních dvou členů s minusem. Při seskupení ověřte znaménko před číslem.') ]};
+  return {expr,answer,steps:[step('Seskupíme první a poslední dvojici členů.',k*k+'x²'+wrap(L)+' − '+h*h+wrap(L)),step('Vytkneme celou společnou závorku.',wrap(L)+wrap(pol([k*k,'x²'],[-c*c,'']))),step('Ve druhé závorce použijeme rozdíl čtverců.',answer)],wrong:[wrong(wrap(L)+sq(bin(A,B,'−')),'Ve druhé závorce po vytknutí není prostřední člen. Máme rozdíl čtverců, ne čtverec rozdílu.'),wrong(wrap(bin('y',String(b)))+wrap(bin(A,B,'−'))+wrap(bin(A,B)),'Společná závorka vzniká z prvních dvou členů s minusem. Při seskupení ověřte znaménko před číslem.') ]};
  }
  }
 }
