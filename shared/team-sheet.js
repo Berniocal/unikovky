@@ -1,6 +1,7 @@
 /* Shared printable team sheet. Two A5 sheets on A4, with original line illustrations. */
 const W=794,H=1123,S=3;
 const themes={
+ prizma:{title:'PRIZMA',subtitle:'Zamčená observatoř',journal:'Deník pozorování',accent:'#27667b',light:'#eaf5f8'},
  nadir:{title:'NADIR',subtitle:'Výpadek v metru',journal:'Deník směny',accent:'#465b82',light:'#edf2fa'},
  trias:{title:'TRIAS',subtitle:'Záchrana horské stanice',journal:'Deník záchranářů',accent:'#88512e',light:'#fbf2e7'},
  alfa:{title:'ALFA',subtitle:'Únik z vesmírné stanice',journal:'Letový deník',accent:'#36566f',light:'#edf3f7'},
@@ -42,6 +43,14 @@ function illustration(ctx,game,x,y,t){
   for(let i=0;i<12;i++){const a=i*Math.PI/6;line(ctx,45+19*Math.sin(a),39+19*Math.cos(a),45+21*Math.sin(a),39+21*Math.cos(a));}
   for(const [x,y,r] of [[116,33,23],[154,57,15]]){circle(ctx,x,y,r);circle(ctx,x,y,5);for(let i=0;i<12;i++){const a=i*Math.PI/6;line(ctx,x+r*Math.cos(a),y+r*Math.sin(a),x+(r+4)*Math.cos(a),y+(r+4)*Math.sin(a));}}
   line(ctx,4,75,185,75);
+ }else if(game==='prizma'){
+  // A small hilltop observatory and its optical instrument.
+  path(ctx,[[7,78],[24,70],[45,73],[64,69],[82,73],[106,68],[147,70],[181,78]]);
+  ctx.beginPath();ctx.moveTo(36,71);ctx.lineTo(36,50);ctx.arc(67,50,31,Math.PI,0);ctx.lineTo(98,70);ctx.stroke();
+  line(ctx,39,51,95,51);ctx.strokeRect(60,55,14,16);
+  path(ctx,[[121,40],[154,25],[160,33],[128,51],[121,40]],true);
+  line(ctx,141,42,141,60);line(ctx,141,55,131,69);line(ctx,141,55,152,69);
+  for(const [a,b] of [[22,15],[104,17],[175,10],[163,57]]){line(ctx,a-3,b,a+3,b);line(ctx,a,b-3,a,b+3);}
  }else if(game==='nadir'){
   // Front of a metro train, tunnel and two rails.
   ctx.beginPath();ctx.moveTo(6,76);ctx.lineTo(6,62);ctx.arc(93,62,87,Math.PI,0);ctx.lineTo(180,76);ctx.stroke();

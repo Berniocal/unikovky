@@ -10,3 +10,9 @@ První hra: ALFA – Únik z vesmírné stanice (dělení algebraických výraz�
 - Pak vytvoř vlastní příklady. Nepřebírej text ani jen nevyměň čísla v cizím zadání. Slovní úlohy piš stručně a přirozeně. Příběh únikovky do nich netlač, pokud by kvůli němu situace působila strojeně.
 - U generovaných úloh nastav reálné rozsahy vstupů i výsledků a hlídej jejich vzájemný poměr, jednotky a řád velikosti. Zkontroluj krajní hodnoty i několik vygenerovaných variant. Například u lajnování kontroluj spotřebu barvy na metr čáry, ne jen to, že trojčlenka vyjde.
 - Neklaď dělení přímo za násobení ani násobení či další dělení přímo za dělení bez oddělujících závorek. Pořadí vždy vyznač, např. `[24 : 3] · 2` nebo `24 : (3 · 2)`. Závorky kolem samotného záporného čísla nestačí. Řetězec samotných součinů je v pořádku.
+
+## PRIZMA – Zamčená observatoř
+
+Rozklad mnohočlenů na součin pro 8. třídu. Lehké vytýkání a rozdíl čtverců, vytýkání ze tří členů, seskupování čtyř členů, vytýkání celé závorky, druhá mocnina součtu a rozdílu, zlomkové koeficienty a kombinované rozklady. Zadání a odbočky jsou vlastní. Inspirace pro obtížnost a typy chyb: [NPI – vytýkání](https://mojeedu.npi.cz/produkt/rozklad-mnohoclenu-na-soucin-vytykani-dum-d16871), [pracovní list ISŠ Příbram](https://isspb.cz/wp-content/uploads/Mocniny-odmocniny-v%C3%BDrazy-1.pdf#page=101) a [vzorce ZŠ Holýšov](https://www.zsholysov.cz/evt_file.php?file=3302&original=Pokyny+k+nov%C3%A9+l%C3%A1tce+-+vzorce+-sou%C4%8Din.pdf#page=1).
+
+Kontrola generátoru: `node tests/prizma.test.cjs`.
