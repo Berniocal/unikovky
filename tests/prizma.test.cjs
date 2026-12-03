@@ -24,7 +24,9 @@ function verify(cards){
     assert.equal(cards[opt.to].parent,card.id);
     assert.equal(cards[opt.to].answer,opt.answer);
     assert.equal(signature(cards[opt.to].work),signature(opt.answer));
-    assert(cards[opt.to].explanation.length>50);
+    const hint=cards[opt.to].explanation;
+    assert(hint.length>=25&&hint.length<=155,hint);
+    assert(!/dva čtverce|vynásob.+vynásob/iu.test(hint),hint);
   }
   if(card.observation)assert.equal(card.observation.masked.replace('▢',String(card.observation.count)),card.formula);
  }
