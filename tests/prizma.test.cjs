@@ -28,14 +28,21 @@ function verify(cards){
   if(card.observation)assert.equal(card.observation.masked.replace('▢',String(card.observation.count)),card.formula);
  }
 }
-for(let seed=0;seed<500;seed++){
+for(const start of [0,1000000000])for(let index=0;index<500;index++){
+ const seed=start+index;
  const cards=create(seed);verify(cards);assert.deepEqual(cards,create(String(seed)));
  for(const n of [6,8,12]){
   const ids=selection(seed).slice(0,n).map(k=>3*k-2),tasks=ids.map(id=>cards[id]);
-  for(const required of [1,2,4,5,6])assert(tasks.some(x=>x.system===required));
+  if(start===0){
+   for(const required of [1,2,4,5,6])assert(tasks.some(x=>x.system===required));
+  }else{
+   assert.equal(tasks.filter(t=>/společnou závorku|opačné závorky|Seskupte/.test(t.prompt)).length,1);
+   assert.equal(tasks.filter(t=>/Umocněte/.test(t.prompt)).length,{6:1,8:2,12:3}[n]);
+   assert.equal(tasks.filter(t=>/Která druhá mocnina|Poznejte vzorec/.test(t.prompt)).length,n===6?1:2);
+  }
   assert(tasks.some(x=>x.difficulty==='compound'));
   const source=Object.fromEntries(tasks.flatMap((c,i)=>[[c.id,{...c,options:c.options.map(o=>o.correct?{...o,to:tasks[(i+1)%n].id}:o)}],...c.options.filter(o=>!o.correct).map(o=>[o.to,cards[o.to]])]));
-  if(seed>=20)continue;
+  if(index>=20)continue;
   const word='ABCDEFGHJKLM'.slice(0,n),routes=BernioRoutes.create(source,word,'test'+seed,{progressive:true}),paths=new Set();
   for(let id=1;id<=3*n;id++){
    const route=routes[id];let pos=id;const path=[];
@@ -55,5 +62,9 @@ for(let seed=0;seed<500;seed++){
 for(let count=1;count<=999;count++){
  const observations=Object.fromEntries(Array.from({length:12},(_,i)=>[i+1,{question:'Kolik je oken?',count}]));
  verify(create(count*997,observations));
+ verify(create(1000000000+count*997,observations));
 }
-console.log('17 988 úloh: správná a obě chybné možnosti, školní otázky; 60 nastavení týmových tras.');
+const example=create(1000000000)[22];
+assert.equal(example.formula,'(5x − 4y)²');
+assert.equal(example.options.find(x=>x.correct).answer,'25x² − 40xy + 16y²');
+console.log('35 976 úloh a 120 nastavení týmových tras. Ověřený i příklad (5x − 4y)².');
