@@ -17,6 +17,7 @@ function verify(cards){
   assert.equal(new Set(card.options.map(o=>o.answer)).size,3);
   assert.equal(signature(right.answer),signature(card.formula),card.formula);
   assert.equal(signature(right.answer),signature(card.steps.at(-1).formula));
+  if(card.title==='Otevření kopule')assert.equal(signature(card.steps[0].formula),signature(card.formula));
   const seen=new Set(card.options.map(o=>signature(o.answer)));
   assert.equal(seen.size,3,card.formula);
   for(const opt of card.options.filter(o=>!o.correct)){
