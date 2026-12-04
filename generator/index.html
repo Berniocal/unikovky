@@ -23,7 +23,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.toolbar{display:flex;gap:8px;ali
 .editor{padding:12px}.option{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);gap:8px 14px;border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:7px 0 10px;align-items:start}
 .option.correct{border-color:#6e978c}.option label{font-size:.9rem}.option textarea{margin:0}.pick{grid-column:1/-1;display:flex;gap:7px;align-items:center}.pick label{margin:0}
 .image{padding:10px;border:1px dashed #85a69f;border-radius:9px;margin:10px 0}.image p{margin:0 0 6px}.thumb img{display:block;max-width:100%;max-height:180px;margin-top:8px;object-fit:contain}
-.linklike{font-size:.87rem;font-weight:600;border:0;padding:4px 5px;color:var(--red)}.field-error{color:var(--red)}[aria-invalid=true]{border:2px solid var(--red)!important}
+.image-tools{display:flex;flex-wrap:wrap;gap:6px}.image-tools button{font-size:.84rem;padding:5px 8px}.image-url{margin-top:8px}.image-url input{display:block;width:100%;margin-bottom:5px;border:1px solid #9db5ae;border-radius:8px;padding:7px;font:inherit}.image p[role="status"]:empty{display:none}.image p[role="status"]{margin-top:6px}.linklike{font-size:.87rem;font-weight:600;border:0;padding:4px 5px;color:var(--red)}.field-error{color:var(--red)}[aria-invalid=true]{border:2px solid var(--red)!important}
 .errors{padding:8px 12px;border:1px solid #dda099;border-radius:9px;background:#fff3f1;color:#762419;margin-top:12px}.errors li{margin:4px 0}.errors a{color:inherit}
 .route{margin-top:13px;border-top:1px solid var(--line);padding-top:8px}.pill{display:inline-flex;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--green);font-weight:700;word-break:normal}
 .route ol{padding-left:1.6em}.route li{margin-bottom:.55em}.route details{margin-top:5px}.route summary,.backup summary{cursor:pointer;font-weight:700}.route-chain{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
@@ -31,7 +31,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.toolbar{display:flex;gap:8px;ali
 [hidden]{display:none!important}.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%);border:0}
 @media(max-width:600px){main{margin-top:10px}header{border-radius:14px}.option{grid-template-columns:1fr}.toolbar button.primary{width:100%}}
 </style>
-<script src="./model.js?v=1" defer></script><script src="./pdf.js?v=2" defer></script><script src="./editor.js?v=2" defer></script>
+<script src="./model.js?v=2" defer></script><script src="./pdf.js?v=3" defer></script><script src="./editor.js?v=3" defer></script>
 </head>
 <body><main>
 <header><a href="../">← Všechny únikovky</a><div class="kicker">Pouze papír</div><h1>Vytvoř vlastní únikovku</h1><p>Napiš otázky a tajenku. Trasu vylosuje generátor a ty už jen stáhneš a vytiskneš PDF.</p></header>
@@ -47,7 +47,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.toolbar{display:flex;gap:8px;ali
 </section>
 <section aria-labelledby="questions-title">
 <h2 id="questions-title">2. Otázky</h2>
-<p class="help">U každé otázky napiš tři možnosti a označ správnou. Ke špatným možnostem můžeš připsat nápovědu, kterou žáci uvidí až na slepé odbočce.</p>
+<p class="help">U každé otázky napiš tři možnosti a označ správnou. Ke špatným možnostem můžeš přidat nápovědu i obrázek. Obojí žáci uvidí až na opravné kartičce.</p>
 <div id="questions"></div>
 <div class="toolbar"><button type="button" id="add">+ Přidat otázku</button><span id="task-count" class="muted"></span></div>
 </section>
@@ -68,7 +68,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.toolbar{display:flex;gap:8px;ali
 </section>
 <details class="backup">
 <summary>Uložení a záloha rozpracované hry</summary>
-<p class="help">Rozpracovaná hra se ukládá v tomto prohlížeči. Pokud ji chceš přenést na jiné zařízení nebo začít další hru, stáhni si nejdřív zálohu.</p>
+<p class="help">Rozpracovaná hra se ukládá v tomto prohlížeči. Záloha .json obsahuje i kopie všech obrázků, včetně těch vložených z odkazu. Otevřeš ji i v jiném prohlížeči. PDF je jen k tisku, ne k dalším úpravám.</p>
 <div class="toolbar">
 <button type="button" id="save">Stáhnout zálohu</button>
 <button type="button" id="open">Otevřít zálohu</button>

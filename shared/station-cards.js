@@ -1,5 +1,5 @@
 /* Shared printable station cards, matching the team sheets. */
-import {themes,illustration} from './team-sheet.js?v=prizma-1';
+import {themes,illustration} from './team-sheet.js?v=custom-1';
 const W=794,H=1123,S=2,M=36;
 const no=n=>String(n).padStart(2,'0');
 function round(ctx,x,y,w,h,r=8){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
@@ -15,12 +15,14 @@ function header(ctx,game,c,seed,width,t){
  ctx.translate(width-171,5);ctx.scale(.78,.78);illustration(ctx,game,0,0,t);ctx.restore();
  box(ctx,10,9,65,48,t.accent,null,7);
  ctx.textAlign='center';label(ctx,'STANOVIŠTĚ',42.5,23,9,true,'#fff');label(ctx,no(c.id),42.5,47,24,true,'#fff');ctx.textAlign='left';
- label(ctx,t.title+'  /  VARIANTA '+seed,87,17,10,true,t.accent);
- const title=c.parent?'Oprava výpočtu':c.title;
+ ctx.font='bold 10px Arial,sans-serif';ctx.fillStyle=t.accent;
+ if(game==='custom')ctx.fillText(t.title+'  /  VARIANTA '+seed,87,17,width-270);
+ else label(ctx,t.title+'  /  VARIANTA '+seed,87,17,10,true,t.accent);
+ const title=game==='custom'?c.heading:(c.parent?'Oprava výpočtu':c.title);
  let size=23;ctx.font='bold '+size+'px Arial,sans-serif';
  while(ctx.measureText(title).width>width-270&&size>15){size--;ctx.font='bold '+size+'px Arial,sans-serif';}
  label(ctx,title,87,42,size,true,t.accent);
- label(ctx,c.parent?'Chybná odpověď':c.category,87,57,12,false);
+ label(ctx,game==='custom'?c.category:(c.parent?'Chybná odpověď':c.category),87,57,12,false);
 }
 // All choices write to the same position; two distinct decoys prevent
 // copying a single reward from each card without choosing an answer.
@@ -107,3 +109,6 @@ export async function downloadStationCards(game,plan,seed,jsPDF,tex,mathImage,pr
  }
  await window.BernioPDFProgress.save(pdf,t.title+'_varianta_'+seed+'_'+tasks.length+'_papirova_stanoviste.pdf',progress);
 }
+
+// Keep custom print cards aligned with the same header and rounded panels as the ready-made games.
+export {header as drawPaperCardHeader,box as drawPaperCardPanel};

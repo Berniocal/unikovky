@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const W=1240,H=1754,M=76, right=W-M, contentWidth=W-2*M, foot=H-62;
-const sheetModule=()=>import('../shared/team-sheet.js?v=custom-1');
+const cardModules=async()=>Object.assign({},...(await Promise.all([import('../shared/team-sheet.js?v=custom-1'),import('../shared/station-cards.js?v=custom-2')])));
 const ink='#152329',dim='#435359',line='#a5b1b2',accent='#15534e',pale='#edf4f2';
 function canvas(w=W,h=H){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function font(c,size,bold){c.font=(bold?'700 ':'400 ')+size+'px Arial, sans-serif';c.textBaseline='top';}
@@ -38,20 +38,24 @@ function fit(c,value,x,y,width,sizes,gapFactor,maxHeight,bold){
  }
  throw Error('Název nebo úvod je na týmový list příliš dlouhý. Zkus ho zkrátit.');
 }
-function panel(c,x,y,w,h,fill,stroke=null,r=12){
- c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();
- if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke();}
+function panel(c,art,x,y,w,h,fill,stroke=null,r=12){
+ art.drawPaperCardPanel(c,x,y,w,h,fill,stroke,r);
 }
-function cardHeader(c,id,heading,label,plan,art){
- panel(c,26,12,contentWidth-52,103,pale);
- panel(c,42,23,126,81,accent);
- text(c,'STANOVIŠTĚ',50,31,16,true,'#fff');
- font(c,41,true);text(c,jid(id),105-c.measureText(jid(id)).width/2,50,41,true,'#fff');
- c.save();c.beginPath();c.rect(187,21,contentWidth-455,81);c.clip();
- text(c,label+'  /  VARIANTA '+plan.code,193,29,18,true,accent);
- text(c,heading,193,55,34,true,accent);
+function cardHeader(c,id,heading,category,plan,art){
+ c.save();c.translate(26,12);c.scale(1.52,1.52);c.textBaseline='alphabetic';
+ art.drawPaperCardHeader(c,'custom',{id,heading,category},plan.code,(contentWidth-52)/1.52,
+  {...art.themes.custom,title:plan.title});
  c.restore();
- c.save();c.translate(contentWidth-247,22);c.globalAlpha=.78;art.illustration(c,'custom',0,0,art.themes.custom);c.restore();
+}
+function picture(c,im,y,limit){
+ if(!im)return y;
+ const k=Math.min((contentWidth-52)/im.naturalWidth,limit/im.naturalHeight);
+ const w=im.naturalWidth*k,h=im.naturalHeight*k;
+ c.drawImage(im,(contentWidth-w)/2,y,w,h);
+ return y+h+15;
+}
+function center(c,s,x,y,n,bold,color=accent){
+ font(c,n,bold);text(c,s,x-c.measureText(s).width/2,y,n,bold,color);
 }
 function box(c,x,y,w,h,fill='#fff',stroke=line){c.fillStyle=fill;c.fillRect(x,y,w,h);if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.strokeRect(x,y,w,h);}}
 function jid(id){return String(id).padStart(2,'0');}
@@ -70,34 +74,38 @@ async function loadImg(data,id){
 }
 async function mainCard(t,plan,art){
  const im=await loadImg(t.img,t.id),cv=canvas(contentWidth,2000),c=cv.getContext('2d'), x=26,width=contentWidth-2*x;
- cardHeader(c,t.id,'Otázka','VLASTNÍ ÚNIKOVKA',plan,art);
- let y=para(c,t.text,x,137,width,31,40,true)+14;
- if(im){
-  const k=Math.min(width/im.naturalWidth,310/im.naturalHeight);
-  const dw=im.naturalWidth*k,dh=im.naturalHeight*k;c.drawImage(im,(contentWidth-dw)/2,y,dw,dh);y+=dh+17;
- }
+ cardHeader(c,t.id,'Otázka '+(t.index+1),'Vyberte odpověď',plan,art);
+ let y=para(c,t.text,x,130,width,29,36,true)+12;
+ y=picture(c,im,y,275);
  for(const o of t.opts){
-   const lines=wrap(c,o.text,width-92,28,false),height=lines.length*34+56;
+   const answerWidth=width-470,lines=wrap(c,o.text,answerWidth,27,false),height=Math.max(79,lines.length*33+24);
    if(y+height>1550)throw Error('Stanoviště '+jid(t.id)+' je moc dlouhé na jednu stránku. Zkrať text nebo odeber prázdné řádky.');
-   panel(c,x,y,width,height,pale,line);
-   text(c,o.letter,x+18,y+13,30,true,accent);
-   para(c,o.text,x+68,y+14,width-92,28,34);
-   const ref=o.to===null?'Cíl':'Stanoviště '+jid(o.to);
-   text(c,'Zapiš '+o.sign+' do políčka '+t.position+'   →   '+ref,x+68,y+lines.length*34+16,23,true,accent);
-   y+=height+10;
+   panel(c,art,x,y,width,height,'#fff',accent);
+   panel(c,art,x+6,y+6,53,height-12,pale);
+   center(c,o.letter,x+32,y+height/2-18,30,true);
+   const answerY=y+Math.max(11,(height-lines.length*33)/2);
+   lines.forEach((v,i)=>text(c,v,x+73,answerY+i*33,27));
+   const dest=x+width-218,reward=dest-176;
+   panel(c,art,reward,y+6,168,height-12,pale);
+   panel(c,art,dest,y+6,212,height-12,pale);
+   center(c,'TAJENKA',reward+84,y+height/2-22,15,true);
+   center(c,o.sign+' → '+t.position,reward+84,y+height/2,25,true);
+   center(c,o.to===null?'→ Cíl':'→ Stanoviště '+jid(o.to),dest+106,y+height/2-11,21,true);
+   y+=height+9;
  }
- return {cv,h:y+15};
+ return {cv,h:y+8};
 }
-function errCard(e,answer,plan,art){
- const cv=canvas(contentWidth,1800),c=cv.getContext('2d'), x=26,width=contentWidth-2*x;
- cardHeader(c,e.id,'Oprava odpovědi','SLEPÁ ODBOČKA',plan,art);
- let y=para(c,'Zvolená odpověď: '+answer,x,137,width,26,34,true)+12;
- y=para(c,e.hint,x,y,width,29,37)+13;
+async function errCard(e,plan,art){
+ const im=await loadImg(e.img,e.id),cv=canvas(contentWidth,1800),c=cv.getContext('2d'), x=26,width=contentWidth-2*x;
+ cardHeader(c,e.id,'Oprava odpovědi','Slepá odbočka',plan,art);
+ let y=para(c,'Zvolená odpověď: '+e.answer,x,130,width,25,32,true)+8;
+ y=para(c,e.hint,x,y,width,27,34)+12;
+ y=picture(c,im,y,420);
  if(y+131>1550)throw Error('Nápověda u stanoviště '+jid(e.id)+' je moc dlouhá na jednu stránku.');
  y=para(c,'Škrtni '+e.sign+' v políčku '+e.position+'.',x,y,width,25,32)+8;
- panel(c,x,y,width,57,pale,line);
- text(c,'←  Vrať se na stanoviště '+jid(e.back)+'.',x+13,y+12,27,true,accent);
- return {cv,h:y+73};
+ panel(c,art,x,y,width,53,pale,accent);
+ text(c,'←  Vrať se na stanoviště '+jid(e.back)+'.',x+13,y+11,26,true,accent);
+ return {cv,h:y+65};
 }
 function teamPage(project,plan,art){
  const cv=canvas(),c=cv.getContext('2d');
@@ -137,9 +145,9 @@ function teacherPages(project,plan){
  return pages;
 }
 async function booklet(project,plan,progress){
- const art=await sheetModule(), photos=[],total=plan.tasks.length+plan.errors.length;
- const wrong=new Map(plan.tasks.flatMap(t=>t.opts.filter(o=>!o.correct).map(o=>[o.to,o.text])));
- let done=0,cv=null,c,y;
+ const art=await cardModules(), photos=[],total=plan.tasks.length+plan.errors.length;
+ let done=0;
+ plan={...plan,title:project.title.trim().replace(/\s+/gu,' ').toLocaleUpperCase('cs-CZ')};
  async function savePage(page,number=true){
    const ctx=page.getContext('2d'),n=String(photos.length+1);
    if(number){font(ctx,20);text(ctx,n,(W-ctx.measureText(n).width)/2,foot+10,20,false,dim);}
@@ -149,23 +157,34 @@ async function booklet(project,plan,progress){
  if(project.intro.trim())await savePage(introPage(project,plan));
  for(const page of teacherPages(project,plan))await savePage(page);
  async function group(cards,label,make,limit){
-  cv=null;let onPage=0;
+  const gap=14,top=73,bottom=foot-19;
+  const slotFor=n=>(bottom-top-(n-1)*gap)/n;
+  const maxFit=h=>h+14<=slotFor(limit)?limit:limit===4&&h+14<=slotFor(2)?2:1;
+  let batch=[],slots=limit;
+  async function flush(){
+   if(!batch.length)return;
+   const cv=base(plan,label),c=cv.getContext('2d');
+   text(c,label.toUpperCase(),M,37,22,true,dim);
+   const slot=slotFor(slots);
+   batch.forEach((block,i)=>{
+    const y=top+i*(slot+gap);
+    c.drawImage(block.cv,0,0,contentWidth,block.h,M,y+7,contentWidth,block.h);
+    block.cv.width=block.cv.height=1;
+    c.strokeStyle=line;c.lineWidth=2;c.setLineDash([10,8]);c.strokeRect(M,y,contentWidth,slot);c.setLineDash([]);
+   });
+   await savePage(cv);batch=[];
+  }
   for(const entry of cards.sort((a,b)=>a.id-b.id)){
-   const block=await make(entry);
-   if(!cv||onPage===limit||y+block.h>foot-24){
-     if(cv)await savePage(cv);
-     cv=base(plan,label);c=cv.getContext('2d');y=85;onPage=0;text(c,label.toUpperCase(),M,42,22,true,dim);
-   }
-   c.drawImage(block.cv,0,0,contentWidth,block.h,M,y,contentWidth,block.h);
-   block.cv.width=block.cv.height=1;
-   c.strokeStyle=line;c.lineWidth=2;c.setLineDash([10,8]);c.strokeRect(M,y,contentWidth,block.h);c.setLineDash([]);
-   y+=block.h+20;onPage++;
+   const block=await make(entry),target=maxFit(block.h);
+   if(batch.length&&batch.length>=Math.min(slots,target))await flush();
+   slots=batch.length?Math.min(slots,target):target;
+   batch.push(block);
    await progress(5+Math.round(88*++done/total));
   }
-  if(cv)await savePage(cv);
+  await flush();
  }
  await group([...plan.tasks],'Karty s otázkami',t=>mainCard(t,plan,art),2);
- await group([...plan.errors],'Karty slepých odboček',e=>errCard(e,wrong.get(e.id),plan,art),4);
+ await group([...plan.errors],'Opravné kartičky',e=>errCard(e,plan,art),4);
  return photos;
 }
 function jpeg(cv){return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(Error('Nepodařilo se vytvořit stránku PDF.')),'image/jpeg',.91));}

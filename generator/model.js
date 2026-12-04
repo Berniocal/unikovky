@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const MAX=24, letters='ABC', decoys='ABCDEFGHJKLMNPRSTUVXYZ';
-const blank=()=>({q:'',a:['','',''],h:['','',''],correct:null,img:null});
+const blank=()=>({q:'',a:['','',''],h:['','',''],correct:null,img:null,repairImages:[null,null,null]});
 function newSeed(){
  const x=new Uint32Array(1);root.crypto.getRandomValues(x);return x[0];
 }
@@ -10,6 +10,9 @@ function fresh(){return {version:1,title:'',intro:'',secret:'',style:'single',se
 function seedFn(seed){let x=seed>>>0;return ()=>{x=(x+0x6d2b79f5)>>>0;let t=x;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 function shuffle(a,r){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
 function key(raw){return Array.from(String(raw??'').normalize('NFC').toLocaleUpperCase('cs-CZ').replace(/[\s\u00AD\u2010\u2011-]/gu,''));}
+// Backups contain copies of images; v1 files that predate correction images still open.
+const MAX_IMAGE_CHARS=1200000,MAX_BACKUP_BYTES=90*1024*1024;
+const readImage=v=>typeof v==='string'&&v.length<MAX_IMAGE_CHARS&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)?v:null;
 const bounds={title:90,intro:700,secret:90,q:480,a:180,h:260};
 function parse(o){
  if(!o||o.version!==1||!Array.isArray(o.tasks)||o.tasks.length<1||o.tasks.length>MAX||
@@ -18,8 +21,8 @@ function parse(o){
  const list=(v,k)=>[0,1,2].map(i=>str(v?.[i],k));
  return {version:1,title:str(o.title,'title'),intro:str(o.intro,'intro'),secret:str(o.secret,'secret'),
  style:o.style==='cycle'?'cycle':'single',seed:o.seed,tasks:o.tasks.map(t=>{
-   const img=typeof t?.img==='string'&&t.img.length<1200000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(t.img)?t.img:null;
-   return {q:str(t?.q,'q'),a:list(t?.a,'a'),h:list(t?.h,'h'),correct:[0,1,2].includes(t?.correct)?t.correct:null,img};
+   const img=readImage(t?.img),repairImages=[0,1,2].map(i=>readImage(t?.repairImages?.[i]));
+   return {q:str(t?.q,'q'),a:list(t?.a,'a'),h:list(t?.h,'h'),correct:[0,1,2].includes(t?.correct)?t.correct:null,img,repairImages};
  })};
 }
 function issues(o){
@@ -51,7 +54,7 @@ function plan(o){
      const answer={letter:letters[j],text,to:next,sign:hit,correct:j===(t.correct??0)};
      if(!answer.correct){
        answer.to=nums[3*i+1+wrong];answer.sign=falseSigns[wrong++];
-       errors.push({id:answer.to,back:id,position:i+1,sign:answer.sign,hint:t.h[j].trim()||'Tahle odpověď nesedí. Vrať se k otázce a zkontroluj svůj postup.'});
+       errors.push({id:answer.to,back:id,position:i+1,sign:answer.sign,answer:text,img:t.repairImages?.[j]??null,hint:t.h[j].trim()||'Tahle odpověď nesedí. Vrať se k otázce a zkontroluj svůj postup.'});
      }
      return answer;
    });
@@ -69,5 +72,5 @@ function reroute(o){
  }
  throw Error('Novou trasu se nepodařilo vylosovat. Zkus to znovu.');
 }
-root.BernioPaperMaker={MAX,bounds,blank,fresh,parse,key,issues,plan,reroute,newSeed};
+root.BernioPaperMaker={MAX,MAX_IMAGE_CHARS,MAX_BACKUP_BYTES,bounds,blank,fresh,parse,key,issues,plan,reroute,newSeed};
 })(globalThis);
