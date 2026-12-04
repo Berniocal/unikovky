@@ -19,6 +19,6 @@ Kontrola generátoru: `node tests/prizma.test.cjs`.
 
 ## Generátor vlastních papírových únikovek
 
-`generator/`: vlastní otázky, tři odpovědi a nápovědy, obrázky ze souboru nebo schránky, tajenka s jedním znakem na úlohu. Trasy se losují lokálně a zůstávají stejné pro stejnou zálohu. Podporovaný je jeden start nebo okruh s různými startovními stanovišti. PDF A4 obsahuje týmový list, klíč a vystřihovací karty. Ukládání v prohlížeči a záloha JSON, bez odesílání obsahu na server.
+`generator/`: vlastní otázky, tři odpovědi a nápovědy, obrázky ze souboru nebo schránky, tajenka s jedním znakem na úlohu. Trasy se losují lokálně a zůstávají stejné pro stejnou zálohu. Podporovaný je jeden start nebo okruh s různými startovními stanovišti. První strana PDF A4 má dva týmové listy k rozstřižení (startovní stanoviště, časy startu a konce, tajenka a deník průchodu včetně odboček a návratů). Pak následuje případný úvod pro hráče, klíč a vystřihovací karty. Ukládání v prohlížeči a záloha JSON, bez odesílání obsahu na server.
 
 Kontrola tras a záloh: `node tests/paper-maker.test.cjs`.

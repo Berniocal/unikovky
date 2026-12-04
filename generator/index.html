@@ -31,7 +31,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.toolbar{display:flex;gap:8px;ali
 [hidden]{display:none!important}.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%);border:0}
 @media(max-width:600px){main{margin-top:10px}header{border-radius:14px}.option{grid-template-columns:1fr}.toolbar button.primary{width:100%}}
 </style>
-<script src="./model.js?v=1" defer></script><script src="./pdf.js?v=1" defer></script><script src="./editor.js?v=1" defer></script>
+<script src="./model.js?v=1" defer></script><script src="./pdf.js?v=2" defer></script><script src="./editor.js?v=2" defer></script>
 </head>
 <body><main>
 <header><a href="../">← Všechny únikovky</a><div class="kicker">Pouze papír</div><h1>Vytvoř vlastní únikovku</h1><p>Napiš otázky a tajenku. Trasu vylosuje generátor a ty už jen stáhneš a vytiskneš PDF.</p></header>
@@ -61,7 +61,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.toolbar{display:flex;gap:8px;ali
 <button type="button" id="preview-toggle" aria-controls="preview" aria-expanded="false">Ukázat trasu</button>
 <button type="button" class="primary" id="pdf">Stáhnout PDF</button>
 </div>
-<p class="help" id="print-help">V PDF najdeš týmový list, klíč pro učitele a kartičky k vystřižení. Klíč si nech a týmový list vytiskni pro každý tým.</p>
+<p class="help" id="print-help">Na první straně PDF jsou dva týmové listy. Vytiskni jednu A4 na dvojici týmů a rozstřihni ji. Případný úvod, klíč pro učitele a kartičky jsou na dalších stranách.</p>
 <div id="errors" class="errors" hidden></div>
 <p id="actions-state" class="muted" role="status"></p>
 <div id="preview" class="route" hidden></div>

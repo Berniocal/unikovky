@@ -180,7 +180,7 @@ $('pdf').onclick=async()=>{
  const snapshot=M.parse(draft),plan=M.plan(snapshot),button=$('pdf'),name=filename()+' - '+plan.code+'.pdf';
  busy=true;sync();status.textContent='Připravuji stránky A4…';
  const progress=async n=>{button.textContent='Vytvářím PDF… '+n+' %';await new Promise(r=>setTimeout(r,0));};
- try{await progress(0);const pdf=await window.BernioPaperPDF.render(snapshot,plan,progress);await progress(100);download(pdf,name);status.textContent='PDF staženo: varianta '+plan.code+'. Karty a týmový list tiskni ze stejného PDF.';}
+ try{await progress(0);const pdf=await window.BernioPaperPDF.render(snapshot,plan,progress);await progress(100);download(pdf,name);status.textContent='PDF staženo: varianta '+plan.code+'. Karty a týmové listy tiskni ze stejného PDF.';}
  catch(e){status.textContent=e?.message||'PDF se nepodařilo vytvořit.';}
  finally{busy=false;button.textContent='Stáhnout PDF';sync();}
 };
