@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vlastní papírová únikovka | Bernio</title>
+<meta name="description" content="Vytvoř vlastní papírovou únikovku z otázek, obrázků a tajenky. Vylosuj trasu a stáhni PDF.">
+<style>
+:root{color-scheme:light;--bg:#edf3f1;--panel:#fff;--ink:#172926;--muted:#4b625d;--green:#145b4e;--line:#c6d6d1;--soft:#eff7f4;--red:#a02e24}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.53 system-ui,sans-serif}
+main{width:min(920px,100% - 28px);margin:24px auto 55px}
+header{background:#123d34;color:#fff;padding:22px clamp(18px,5vw,36px) 25px;border-radius:20px;margin-bottom:16px}
+header a{color:#d2f3e7;font-weight:650}h1{font-size:clamp(1.7rem,5vw,2.7rem);margin:.42em 0 .1em;line-height:1.13}
+header p{margin:.65em 0 0;color:#e3f0ed}.kicker{color:#b4e4d3;font-size:.81rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase;margin-top:1.2em}
+section,.backup{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin:14px 0;padding:clamp(15px,3vw,24px)}
+h2{font-size:1.23rem;margin:0 0 .55em}p{overflow-wrap:anywhere}.help,.muted{color:var(--muted);font-size:.92rem}.help{margin:.25em 0 .72em}
+label{font-weight:680;display:block;margin-bottom:4px}input[type="text"],textarea,select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid #9db5ae;border-radius:8px;padding:8px 10px}
+input[type="text"],select,textarea{margin-bottom:10px}textarea{resize:vertical;min-height:75px}textarea.answer{min-height:54px}
+input[type=radio]{width:1.05rem;height:1.05rem;accent-color:var(--green)}:focus-visible{outline:3px solid #08786d;outline-offset:3px}
+button,.filebtn{font:inherit;font-weight:700;color:var(--green);background:#fff;border:1px solid #83a99e;border-radius:9px;padding:8px 13px;cursor:pointer}
+button:hover,.filebtn:hover{background:#e5f4ee}button.primary{color:#fff;background:var(--green);border-color:var(--green)}button.primary:hover{background:#0d493e}
+button:disabled{opacity:.55;cursor:not-allowed}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.item{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}.item summary{padding:10px 12px;font-weight:720;cursor:pointer;background:var(--soft);overflow-wrap:anywhere}
+.editor{padding:12px}.option{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);gap:8px 14px;border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:7px 0 10px;align-items:start}
+.option.correct{border-color:#6e978c}.option label{font-size:.9rem}.option textarea{margin:0}.pick{grid-column:1/-1;display:flex;gap:7px;align-items:center}.pick label{margin:0}
+.image{padding:10px;border:1px dashed #85a69f;border-radius:9px;margin:10px 0}.image p{margin:0 0 6px}.thumb img{display:block;max-width:100%;max-height:180px;margin-top:8px;object-fit:contain}
+.linklike{font-size:.87rem;font-weight:600;border:0;padding:4px 5px;color:var(--red)}.field-error{color:var(--red)}[aria-invalid=true]{border:2px solid var(--red)!important}
+.errors{padding:8px 12px;border:1px solid #dda099;border-radius:9px;background:#fff3f1;color:#762419;margin-top:12px}.errors li{margin:4px 0}.errors a{color:inherit}
+.route{margin-top:13px;border-top:1px solid var(--line);padding-top:8px}.pill{display:inline-flex;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--green);font-weight:700;word-break:normal}
+.route ol{padding-left:1.6em}.route li{margin-bottom:.55em}.route details{margin-top:5px}.route summary,.backup summary{cursor:pointer;font-weight:700}.route-chain{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#save-state,#actions-state{min-height:1.4em;margin:.5em 0 0}.backup{margin-bottom:0}.bottom-title{margin:0}.tip{font-size:.86rem;color:var(--muted)}
+[hidden]{display:none!important}.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%);border:0}
+@media(max-width:600px){main{margin-top:10px}header{border-radius:14px}.option{grid-template-columns:1fr}.toolbar button.primary{width:100%}}
+</style>
+<script src="./model.js?v=1" defer></script><script src="./pdf.js?v=1" defer></script><script src="./editor.js?v=1" defer></script>
+</head>
+<body><main>
+<header><a href="../">← Všechny únikovky</a><div class="kicker">Pouze papír</div><h1>Vytvoř vlastní únikovku</h1><p>Napiš otázky a tajenku. Trasu vylosuje generátor a ty už jen stáhneš a vytiskneš PDF.</p></header>
+<p id="boot-state" role="status">Načítám editor…</p>
+<noscript>Pro editor a export PDF je potřeba povolit JavaScript.</noscript>
+<div id="workspace" hidden>
+<section aria-labelledby="basics">
+<h2 id="basics">1. Název a tajenka</h2>
+<label for="title">Název únikovky</label><input id="title" type="text" maxlength="90" placeholder="Např. Klíč od kabinetu">
+<label for="secret">Tajenka</label><input id="secret" type="text" maxlength="90" placeholder="Např. KLÍČ" aria-describedby="secret-help">
+<p class="help" id="secret-help"></p>
+<label for="intro">Příběh nebo pokyny pro tým <span class="muted">(nepovinné)</span></label><textarea id="intro" maxlength="700" rows="2"></textarea>
+</section>
+<section aria-labelledby="questions-title">
+<h2 id="questions-title">2. Otázky</h2>
+<p class="help">U každé otázky napiš tři možnosti a označ správnou. Ke špatným možnostem můžeš připsat nápovědu, kterou žáci uvidí až na slepé odbočce.</p>
+<div id="questions"></div>
+<div class="toolbar"><button type="button" id="add">+ Přidat otázku</button><span id="task-count" class="muted"></span></div>
+</section>
+<section aria-labelledby="output-title">
+<h2 id="output-title">3. Trasa a PDF</h2>
+<label for="style">Start hry</label>
+<select id="style"><option value="single">Jeden společný start</option><option value="cycle">Různé starty pro týmy (okruh)</option></select>
+<p class="help" id="style-help"></p>
+<div class="toolbar">
+<button type="button" id="reroute">Vylosovat jinou trasu</button>
+<button type="button" id="preview-toggle" aria-controls="preview" aria-expanded="false">Ukázat trasu</button>
+<button type="button" class="primary" id="pdf">Stáhnout PDF</button>
+</div>
+<p class="help" id="print-help">V PDF najdeš týmový list, klíč pro učitele a kartičky k vystřižení. Klíč si nech a týmový list vytiskni pro každý tým.</p>
+<div id="errors" class="errors" hidden></div>
+<p id="actions-state" class="muted" role="status"></p>
+<div id="preview" class="route" hidden></div>
+</section>
+<details class="backup">
+<summary>Uložení a záloha rozpracované hry</summary>
+<p class="help">Rozpracovaná hra se ukládá v tomto prohlížeči. Pokud ji chceš přenést na jiné zařízení nebo začít další hru, stáhni si nejdřív zálohu.</p>
+<div class="toolbar">
+<button type="button" id="save">Stáhnout zálohu</button>
+<button type="button" id="open">Otevřít zálohu</button>
+<button type="button" id="demo">Načíst ukázku</button>
+<button type="button" id="reset">Nová prázdná hra</button>
+<input id="import-file" class="sr" type="file" accept=".json,application/json" tabindex="-1" aria-label="Soubor se zálohou">
+</div>
+<p id="save-state" class="muted" role="status"></p>
+</details>
+</div>
+</main></body></html>

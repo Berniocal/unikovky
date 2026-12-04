@@ -16,3 +16,9 @@ První hra: ALFA – Únik z vesmírné stanice (dělení algebraických výraz�
 Rozklad mnohočlenů na součin pro 8. třídu. Lehké vytýkání a rozdíl čtverců, vytýkání ze tří členů, seskupování čtyř členů, vytýkání celé závorky, druhá mocnina součtu a rozdílu, zlomkové koeficienty a kombinované rozklady. Zadání a odbočky jsou vlastní. Inspirace pro obtížnost a typy chyb: [NPI – vytýkání](https://mojeedu.npi.cz/produkt/rozklad-mnohoclenu-na-soucin-vytykani-dum-d16871), [pracovní list ISŠ Příbram](https://isspb.cz/wp-content/uploads/Mocniny-odmocniny-v%C3%BDrazy-1.pdf#page=101) a [vzorce ZŠ Holýšov](https://www.zsholysov.cz/evt_file.php?file=3302&original=Pokyny+k+nov%C3%A9+l%C3%A1tce+-+vzorce+-sou%C4%8Din.pdf#page=1).
 
 Kontrola generátoru: `node tests/prizma.test.cjs`.
+
+## Generátor vlastních papírových únikovek
+
+`generator/`: vlastní otázky, tři odpovědi a nápovědy, obrázky ze souboru nebo schránky, tajenka s jedním znakem na úlohu. Trasy se losují lokálně a zůstávají stejné pro stejnou zálohu. Podporovaný je jeden start nebo okruh s různými startovními stanovišti. PDF A4 obsahuje týmový list, klíč a vystřihovací karty. Ukládání v prohlížeči a záloha JSON, bez odesílání obsahu na server.
+
+Kontrola tras a záloh: `node tests/paper-maker.test.cjs`.
