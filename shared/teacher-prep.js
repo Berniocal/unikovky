@@ -42,7 +42,7 @@
 </li>
 <li class="prep-step" aria-labelledby="prep-play">
  <h2 id="prep-play">9. Odehrajte hru</h2>
- <div class="mobile-only"><p>Tým na stanovišti naskenuje QR, vypočítá úlohu a zvolí A, B nebo C. Po správné odpovědi a skenu dalšího stanoviště zapíše znak do určeného políčka tajenky. Chybná odpověď vede na opravné stanoviště a pak zpět k úloze.</p><p>Po dokončení tým odevzdá tajenku učiteli a ukáže herní deník.</p></div>
+ <div class="mobile-only"><p>Tým na stanovišti naskenuje QR, vypočítá úlohu a zvolí A, B nebo C. Po správné odpovědi a skenu dalšího stanoviště zapíše znak do tajenky. Chybná odpověď vede na opravné stanoviště a zpět k úloze.</p><p>Po poslední správné odpovědi už tým nic neskenuje. Zapíše si poslední znak a zadá celou tajenku do telefonu. Po ověření učiteli ukáže herní deník.</p></div>
  <div class="paper-only"><p>Tým vypočítá úlohu, zvolí A, B nebo C, zapíše znak do uvedeného políčka tajenky a přejde na stanoviště uvedené u odpovědi. Opravná kartička vysvětlí chybu: škrtněte chybný znak a vraťte se k úloze.</p><p>Po vyřešení všech ${length} úloh a návratu na start tým odevzdá tajenku. Na list zapisuje stanoviště a čas začátku i konce.</p></div>
 </li>
 <li class="prep-step" aria-labelledby="prep-files">
