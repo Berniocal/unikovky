@@ -2,6 +2,7 @@
 const W=794,H=1123,S=3;
 const themes={
  custom:{title:'Vlastní únikovka',subtitle:'',journal:'Herní deník',accent:'#15534e',light:'#edf4f2'},
+ triangl:{title:'TRIANGL',subtitle:'Ztracená mapa',journal:'Deník kartografů',accent:'#3c6950',light:'#edf5ed'},
  prizma:{title:'PRIZMA',subtitle:'Zamčená observatoř',journal:'Deník pozorování',accent:'#27667b',light:'#eaf5f8'},
  nadir:{title:'NADIR',subtitle:'Výpadek v metru',journal:'Deník směny',accent:'#465b82',light:'#edf2fa'},
  trias:{title:'TRIAS',subtitle:'Záchrana horské stanice',journal:'Deník záchranářů',accent:'#88512e',light:'#fbf2e7'},
@@ -52,6 +53,13 @@ function illustration(ctx,game,x,y,t){
   for(let i=0;i<12;i++){const a=i*Math.PI/6;line(ctx,45+19*Math.sin(a),39+19*Math.cos(a),45+21*Math.sin(a),39+21*Math.cos(a));}
   for(const [x,y,r] of [[116,33,23],[154,57,15]]){circle(ctx,x,y,r);circle(ctx,x,y,5);for(let i=0;i<12;i++){const a=i*Math.PI/6;line(ctx,x+r*Math.cos(a),y+r*Math.sin(a),x+(r+4)*Math.cos(a),y+(r+4)*Math.sin(a));}}
   line(ctx,4,75,185,75);
+ }else if(game==='triangl'){
+  path(ctx,[[8,67],[45,38],[71,57],[108,19],[169,67]]);
+  path(ctx,[[18,72],[62,84],[111,76],[168,85],[168,48]]);
+  ctx.setLineDash([4,4]);
+  path(ctx,[[24,64],[108,19],[154,64],[24,64]]);
+  ctx.setLineDash([]);
+  for(const [a,b] of [[24,64],[108,19],[154,64]])circle(ctx,a,b,4);
  }else if(game==='prizma'){
   // A small hilltop observatory and its optical instrument.
   path(ctx,[[7,78],[24,70],[45,73],[64,69],[82,73],[106,68],[147,70],[181,78]]);
