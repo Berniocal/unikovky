@@ -11,6 +11,12 @@ První hra: ALFA – Únik z vesmírné stanice (dělení algebraických výraz�
 - U generovaných úloh nastav reálné rozsahy vstupů i výsledků a hlídej jejich vzájemný poměr, jednotky a řád velikosti. Zkontroluj krajní hodnoty i několik vygenerovaných variant. Například u lajnování kontroluj spotřebu barvy na metr čáry, ne jen to, že trojčlenka vyjde.
 - Neklaď dělení přímo za násobení ani násobení či další dělení přímo za dělení bez oddělujících závorek. Pořadí vždy vyznač, např. `[24 : 3] · 2` nebo `24 : (3 · 2)`. Závorky kolem samotného záporného čísla nestačí. Řetězec samotných součinů je v pořádku.
 
+### Obtížnost únikovek pro SŠ
+
+- Pro vyšší gymnázium je měřítkem přepracovaný [TRIANGL – Ztracená mapa](https://bernio.cz/unikovky/triangl/), zejména jeho šestipříkladová sada. I rozcvičky vyžadují víc než jeden krok: žák nejprve určí mezivýsledek nebo vztah a teprve z něj dopočítá hledanou veličinu. Nestačí opsat odpovídající stranu, dosadit do jediného vzorce ani odečíst dva zadané úhly od 180° v jediném trojúhelníku.
+- U geometrie dej ke každé úloze funkční nákres. Střídej složené obrazce a kombinuj vztahy přirozeně: například úhel u průsečíku příček, obvod čtyřúhelníku přes shodnost a Pythagorovu větu nebo obsah části obrazce přes podobnost. Obtížnost má být v úvaze, ne v ošklivých číslech.
+- Před nasazením projdi skutečně vygenerovanou nejkratší sadu a několik variant jako žák, včetně nákresů a řešení krok za krokem. Žádné přímé opisování nebo jednokroková úloha nesmí projít ani v krátké sadě. Pravidlo platí pro SŠ, ne pro ZŠ.
+
 ## PRIZMA – Zamčená observatoř
 
 Rozklad mnohočlenů na součin pro 8. třídu. Lehké vytýkání a rozdíl čtverců, vytýkání ze tří členů, seskupování čtyř členů, vytýkání celé závorky, druhá mocnina součtu a rozdílu, zlomkové koeficienty a kombinované rozklady. Zadání a odbočky jsou vlastní. Inspirace pro obtížnost a typy chyb: [NPI – vytýkání](https://mojeedu.npi.cz/produkt/rozklad-mnohoclenu-na-soucin-vytykani-dum-d16871), [pracovní list ISŠ Příbram](https://isspb.cz/wp-content/uploads/Mocniny-odmocniny-v%C3%BDrazy-1.pdf#page=101) a [vzorce ZŠ Holýšov](https://www.zsholysov.cz/evt_file.php?file=3302&original=Pokyny+k+nov%C3%A9+l%C3%A1tce+-+vzorce+-sou%C4%8Din.pdf#page=1).
