@@ -1,0 +1,129 @@
+/* TRIANGL: download the selected exercise set as an A4 PDF, with MathJax SVG formulas. */
+(function(){
+'use strict';
+const SUP='¹²³⁴⁵⁶';
+function tex(s){
+ return String(s).replace(/[{}]/g,m=>'\\'+m).replace(/√\(((?:[^()]|\([^()]*\))*)\)/g,'\\sqrt{$1}')
+ .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,s=>'^{'+Array.from(s,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')+'}').replace(/−/g,'-').replace(/·/g,'\\cdot ')
+ .replace(/≈/g,'\\approx ').replace(/Δ/g,'\\Delta ').replace(/°/g,'^{\\circ}').replace(/α/g,'\\alpha ').replace(/β/g,'\\beta ').replace(/γ/g,'\\gamma ').replace(/∠/g,'\\angle ').replace(/∼/g,'\\sim ').replace(/≅/g,'\\cong ').replace(/\b(tan|sin|cos|arctan|arccos|arcsin)\b/g,'\\$1 ').replace(/\b(cm|mm|m)\b/g,'\\,\\mathrm{$1}')
+ .replace(/▢/g,'\\boxed{\\ ?\\ }').replace(/;/g,';\\quad ')
+ .replace(/(\d+(?:,\d+)?)\/(\d+(?:,\d+)?)/g,(_,a,b)=>'\\frac{'+a+'}{'+b+'}')
+ .replace(/(\d),(\d)/g,'$1{,}$2')
+ .replace(/\b(Ano|Ne)\b/g,'\\text{$1}');
+}
+function solution(c){return c.steps.map(s=>({label:s.label,formula:tex(s.formula)}));}
+let libs;
+function loadScript(url){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=url;s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Nepodařilo se načíst knihovnu pro PDF. Zkontrolujte připojení.'));};document.head.appendChild(s);});}
+function ready(){
+ if(!libs)libs=(async()=>{
+  if(!window.MathJax?.tex2svgPromise){window.MathJax={startup:{typeset:false},svg:{fontCache:'none'}};await loadScript('https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js');await window.MathJax.startup.promise;}
+  if(!window.jspdf?.jsPDF)await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+ })().catch(e=>{libs=null;throw e;});
+ return libs;
+}
+const W=794,H=1123,M=48,S=2;
+function page(seed,solved,index){
+ const canvas=document.createElement('canvas');canvas.width=W*S;canvas.height=H*S;
+ const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#152a3a';ctx.font='bold 23px Arial,sans-serif';ctx.fillText('TRIANGL – Ztracená mapa',M,53);
+ ctx.font='15px Arial,sans-serif';ctx.fillText((solved?'Vzorové řešení':'Zadání')+'  ·  Matematika, vyšší gymnázium  ·  Varianta '+seed,M,81);
+ ctx.strokeStyle='#a5b1b8';ctx.beginPath();ctx.moveTo(M,95);ctx.lineTo(W-M,95);ctx.stroke();
+ ctx.font='12px Arial,sans-serif';ctx.fillStyle='#53636c';ctx.fillText('TRIANGL  /  varianta '+seed,M,H-28);ctx.textAlign='right';ctx.fillText(String(index),W-M,H-28);ctx.textAlign='left';
+ return {canvas,ctx,y:118};
+}
+function lines(ctx,text,max){const words=text.split(/\s+/),out=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(line&&ctx.measureText(next).width>max){out.push(line);line=word;}else line=next;}if(line)out.push(line);return out;}
+function textBlock(ctx,text,x,y,max,size=14,weight='normal',color='#1c2933'){
+ ctx.font=weight+' '+size+'px Arial,sans-serif';ctx.fillStyle=color;
+ for(const line of lines(ctx,text,max)){ctx.fillText(line,x,y+size);y+=size*1.35;}return y;
+}
+async function mathImage(formula,max,em=18){
+ const node=await window.MathJax.tex2svgPromise(formula,{display:true});const svg=node.querySelector('svg');
+ if(!svg||node.querySelector('[data-mjx-error]'))throw Error('Nelze vykreslit vzorec: '+formula);
+ const vb=svg.getAttribute('viewBox').split(/\s+/).map(Number);
+ let width=vb[2]/1000*em,height=vb[3]/1000*em;
+ const ratio=Math.min(1,max/width);width*=ratio;height*=ratio;
+ svg.setAttribute('width',String(Math.ceil(width*S)));svg.setAttribute('height',String(Math.ceil(height*S)));svg.setAttribute('color','#172531');svg.setAttribute('xmlns','http://www.w3.org/2000/svg');
+ const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));
+ try{const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Vzorec nelze převést do PDF.'));img.src=url;});return {img,width,height};}finally{URL.revokeObjectURL(url);}
+}
+async function exercise(c,solved){
+ const width=W-2*M,canvas=document.createElement('canvas');canvas.width=width*S;canvas.height=1600*S;
+ const ctx=canvas.getContext('2d');ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,1600);
+ let y=textBlock(ctx,(c.position||c.system)+'. '+c.title+' – '+c.category,0,0,width,16,'bold','#465b82')+5;
+ if(c.observation){y=textBlock(ctx,c.observation.question,0,y,width,14,'bold')+4;if(solved)y=textBlock(ctx,'Zjištěný počet: '+c.observation.count,0,y,width,14)+5;else y=textBlock(ctx,'Za označený symbol dosaďte zjištěný počet.',0,y,width,13)+5;}
+ y=textBlock(ctx,c.observation&&!solved?(c.observation.maskedPrompt||c.prompt):c.prompt,0,y,width,14)+7;
+ const draw=async(f,em=18,x=0)=>{const m=await mathImage(f,width-x,em);ctx.drawImage(m.img,x,y,m.width,m.height);y+=m.height+8;};
+ const picture=c.observation&&!solved?c.observation.maskedDiagramSvg:c.diagramSvg;
+ if(picture){const {diagramImage}=await import(new URL('../shared/station-cards.js?v=triangl-1',location.href).href);const d=await diagramImage(picture,330);ctx.drawImage(d.img,(width-d.width)/2,y,d.width,d.height);y+=d.height+6;}
+ else {const formula=c.observation&&!solved?c.observation.masked:c.formula;if(formula)await draw(tex(formula),19);}
+ if(solved){
+  for(const step of solution(c)){y=textBlock(ctx,step.label,0,y,width,13,'normal','#465661')+3;await draw(step.formula,17,12);}
+ }else{
+  const labels=['A','B','C'];for(let i=0;i<c.options.length;i++){y= textBlock(ctx,labels[i]+')',0,y,24,13,'bold');y-=17.55;await draw(tex(c.options[i].answer),16,26);}
+  y+=7;
+ }
+ return {canvas,height:Math.ceil(y+9)};
+}
+async function download(cards,seed,solved,progress=()=>{}){
+ await ready();await progress(20);
+ const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ pdf.setProperties({title:'TRIANGL – '+(solved?'vzorové řešení':'zadání')+' – varianta '+seed});
+ const tasks=Object.values(cards).filter(c=>c.system).sort((a,b)=>(a.position||a.system)-(b.position||b.system));
+ let index=1,p=page(seed,solved,index),done=0;
+ function flush(){if(index>1)pdf.addPage();pdf.addImage(p.canvas,'PNG',0,0,210,297,undefined,'FAST');}
+ for(const c of tasks){
+  const block=await exercise(c,solved);
+  if(p.y+block.height>H-55&&p.y>118){flush();p=page(seed,solved,++index);}
+  if(block.height>H-55-118)throw Error('Úloha se nevejde na stránku.');
+  p.ctx.drawImage(block.canvas,0,0,block.canvas.width,block.height*S,M,p.y,W-2*M,block.height);
+  p.y+=block.height+8;p.ctx.strokeStyle='#d5dde0';p.ctx.beginPath();p.ctx.moveTo(M,p.y);p.ctx.lineTo(W-M,p.y);p.ctx.stroke();p.y+=12;
+  await progress(window.BernioPDFProgress.item(++done,tasks.length));
+ }
+ flush();await window.BernioPDFProgress.save(pdf,'TRIANGL_varianta_'+seed+'_'+tasks.length+'_'+(solved?'reseni':'zadani')+'.pdf',progress);
+}
+
+/* Paper mode: the shared 36 station cards form a 12-task cycle with 24 correction detours. */
+function paperPlan(cards,word){
+ const all=Object.values(cards).sort((a,b)=>a.id-b.id),tasks=all.filter(c=>c.system),incoming={};
+ if(![6,8,12].includes(tasks.length)||all.length!==3*tasks.length||Array.from(word).length!==tasks.length)throw Error('Neplatná sada kartiček.');
+ for(const c of tasks){
+  const next=c.options.filter(o=>o.correct);
+  if(next.length!==1||!cards[next[0].to]?.system||incoming[next[0].to])throw Error('Neplatná správná trasa.');
+  incoming[next[0].to]={from:c.id,position:c.position||c.system,letter:Array.from(word)[(c.position||c.system)-1]};
+  for(const opt of c.options.filter(o=>!o.correct)){if(cards[opt.to]?.parent!==c.id)throw Error('Neplatná opravná odbočka.');}
+ }
+ let p=tasks[0].id;const seen=new Set();for(let i=0;i<tasks.length;i++){if(seen.has(p))throw Error('Neúplná trasa.');seen.add(p);p=cards[p].options.find(o=>o.correct).to;}if(p!==tasks[0].id)throw Error('Trasa se neuzavírá.');
+ return {all,tasks,incoming};
+}
+const stationNo=n=>String(n).padStart(2,'0');
+async function downloadPaper(cards,seed,word,progress=()=>{}){
+ const plan=paperPlan(cards,word);await ready();
+ const {downloadStationCards}=await import(new URL('../shared/station-cards.js?v=triangl-1',location.href).href);
+ await downloadStationCards('triangl',plan,seed,window.jspdf.jsPDF,tex,mathImage,progress);
+}
+
+async function downloadTeam(n=12,seed='0',progress=()=>{}){
+ // The team sheet has no formulas, so only jsPDF is needed.
+ if(!window.jspdf?.jsPDF)await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+ const {downloadTeamSheet}=await import(new URL('../shared/team-sheet.js?v=triangl-1',location.href).href);
+ await downloadTeamSheet('triangl',n,seed,window.jspdf.jsPDF,progress);
+}
+
+async function downloadStations(n,tokens,QR,progress=()=>{}){
+ if(![6,8,12].includes(n))throw Error('Neplatný počet úloh.');
+ if(!window.jspdf?.jsPDF)await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+ await progress(20);const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ for(let i=0;i<3*n;i++){
+  const j=i%9;if(i&&j===0)pdf.addPage();
+  const x=10+(j%3)*63.333,y=12+Math.floor(j/3)*91;
+  pdf.setDrawColor(120);pdf.setLineDashPattern([1.5,1.5],0);pdf.rect(x,y,63.333,91);pdf.setLineDashPattern([],0);
+  pdf.setFont('helvetica','bold');pdf.setFontSize(23);pdf.text(String(i+1).padStart(2,'0'),x+31.666,y+13,{align:'center'});
+  const qr=new QR(-1,1);qr.addData(tokens[i+1]);qr.make();const count=qr.getModuleCount(),size=48/(count+8),left=x+(63.333-48)/2+4*size,top=y+21+4*size;
+  pdf.setFillColor(0,0,0);for(let r=0;r<count;r++)for(let c=0;c<count;c++)if(qr.isDark(r,c))pdf.rect(left+c*size,top+r*size,size+0.015,size+0.015,'F');
+  pdf.setFontSize(10);pdf.text('BERNIO',x+31.666,y+81,{align:'center'});
+  if(i%3===2)await progress(window.BernioPDFProgress.item(i+1,3*n));
+ }await window.BernioPDFProgress.save(pdf,'Bernio_QR_'+(3*n)+'_stanovist.pdf',progress);
+}
+
+window.TrianglPDF={download,downloadPaper,downloadTeam,downloadStations,paperPlan,solution,tex};
+})();

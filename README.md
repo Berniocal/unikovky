@@ -22,3 +22,9 @@ Kontrola generátoru: `node tests/prizma.test.cjs`.
 `generator/`: vlastní otázky, tři odpovědi a nápovědy, obrázky u otázek i opravných kartiček ze souboru, ze schránky nebo z přímého HTTPS odkazu (pokud cílový web dovolí načtení), tajenka s jedním znakem na úlohu. Trasy se losují lokálně a zůstávají stejné pro stejnou zálohu. Podporovaný je jeden start nebo okruh s různými startovními stanovišti. První strana PDF A4 má dva týmové listy k rozstřižení (startovní stanoviště, časy startu a konce, tajenka a deník průchodu včetně odboček a návratů). Pak následuje případný úvod pro hráče, klíč a vystřihovací karty. Ukládání v prohlížeči a přenositelná záloha JSON obsahují kopie obrázků; PDF je obsahuje pro tisk. Žádný obsah se neukládá na server. Staré zálohy jsou kompatibilní.
 
 Kontrola tras a záloh: `node tests/paper-maker.test.cjs`.
+
+## TRIANGL – Ztracená mapa
+
+Trojúhelníky pro vyšší gymnázium podle [opakování 6A8](https://bernio.cz/6A8/opakovani-trojuhelniky.html). Dvanáct původních typů úloh: úhly, shodnost podle sus, odpovídající strany podobných trojúhelníků, Pythagorova věta, Euklidova věta o výšce i o odvěsně, obvod, obsah a goniometrie. Sady 6, 8 nebo 12 úloh mají dvě rozcvičky a alespoň jednu závěrečnou kombinovanou úlohu. Režimy Mobil + papír a Pouze papír používají stejné sdílené postupy, týmové listy a kartičky jako ostatní hry.
+
+Kontrola úloh a tras: `node tests/triangl.test.cjs`.
