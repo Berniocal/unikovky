@@ -12,7 +12,9 @@ function verify(cards){
   assert.equal(card.steps.at(-1).formula,right.answer);
   const format=x=>x.replace(/\d/g,'#').replace(/^#+/,'#');
   assert.equal(new Set(card.options.map(o=>format(o.answer))).size,1);
-  assert.ok(card.steps.every(step=>step.label&&step.formula));
+  assert.ok(card.steps.length>=3&&card.steps.every(step=>step.label&&step.formula));
+  assert.match(card.diagramSvg,/<svg /);
+  assert.ok((card.diagramSvg.match(/<path/g)||[]).length>=4);
   assert.doesNotMatch(card.prompt,/§|▢/);
   if(card.observation){
    assert.match(card.observation.maskedPrompt,/▢\/1000/);
@@ -57,11 +59,20 @@ for(let n=1;n<=999;n++){
 }
 for(let seed=0;seed<100;seed++){
  const c=create(seed);
- let p=c[1].prompt.match(/při vrcholu A je (\d+)/);near(number(actual(c,1)),180-2*Number(p[1]));
- p=c[7].prompt.match(/AB má (\d+) cm, BC má (\d+) cm a QP má (\d+)/);near(number(actual(c,3)),p[1]*p[3]/p[2]);
- p=c[13].prompt.match(/měří (\d+) cm a (\d+)/);near(number(actual(c,5)),Math.sqrt(p[1]*p[2]));
- p=c[16].prompt.match(/AP = (\d+) cm a PB = (\d+)/);near(number(actual(c,6)),Math.sqrt((+p[1]+ +p[2])*p[1]));
- p=c[31].prompt.match(/AP = (\d+) cm a AC = (\d+)/);
- const v=Math.sqrt(p[2]**2-p[1]**2);near(number(actual(c,11)),p[2]**2/p[1]*v/2);
+ const givens=i=>[...c[3*i-2].prompt.matchAll(/\d+(?=°| cm| m| : |\. Vypočítejte)/g)].map(m=>Number(m[0]));
+ let [a,b,d,e]=givens(1);near(number(actual(c,1)),a+b+d-e);
+ [a,b]=givens(2);near(number(actual(c,2)),2*(a+Math.hypot(a,2*b)));
+ [a,b,d]=givens(3);near(number(actual(c,3)),d*((1+b/a)**2-1));
+ const angle=x=>Math.atan(x)*180/Math.PI;
+ const r=x=>x*Math.PI/180;
+ [a,b,d]=givens(4);let h=Math.sqrt(b*b-a*a);near(number(actual(c,4)),angle((a+d)/h)-angle(a/h));
+ [a,b]=givens(5);near(number(actual(c,5)),a+Math.sqrt(a*b)+Math.sqrt(a*(a+b)));
+ [a,b]=givens(6);let p=b*b/a;near(number(actual(c,6)),p*Math.sqrt(p*(a-p))/2);
+ [a,b,d]=givens(7);near(number(actual(c,7)),a+b+Math.sqrt(a*a+b*b-2*a*b*Math.cos(r(d))));
+ [a,b,d]=givens(8);const ratio=Number(c[22].prompt.match(/CA = \d+ : (\d+)/)[1]);near(number(actual(c,8)),a*(1+d/ratio+(1-d/ratio)/Math.cos(r(b))));
+ [a,b]=givens(9);near(number(actual(c,9)),3*a+2*b-180);
+ [a,b,d]=givens(10);near(number(actual(c,10)),Math.sqrt(b*b-a*a)/Math.tan(r(d))-a);
+ [a,b]=givens(11);near(number(actual(c,11)),b*b/a*Math.sqrt(b*b-a*a)/2);
+ [a,b,d]=givens(12);const n=Number(c[34].prompt.match(/PC = \d+ : (\d+)/)[1]);h=Math.sqrt(a*b);near(number(actual(c,12)),angle(h/b)-angle(h*d/(n*b)));
 }
 console.log('16 788 úloh, školní údaje 1–999 a 120 nastavení tras: OK.');
