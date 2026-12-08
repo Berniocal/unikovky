@@ -25,6 +25,6 @@ Kontrola tras a záloh: `node tests/paper-maker.test.cjs`.
 
 ## TRIANGL – Ztracená mapa
 
-Trojúhelníky pro vyšší gymnázium podle [opakování 6A8](https://bernio.cz/6A8/opakovani-trojuhelniky.html). Dvanáct původních typů úloh: úhly, shodnost podle sus, odpovídající strany podobných trojúhelníků, Pythagorova věta, Euklidova věta o výšce i o odvěsně, obvod, obsah a goniometrie. Sady 6, 8 nebo 12 úloh mají dvě rozcvičky a alespoň jednu závěrečnou kombinovanou úlohu. Režimy Mobil + papír a Pouze papír používají stejné sdílené postupy, týmové listy a kartičky jako ostatní hry.
+Trojúhelníky pro vyšší gymnázium podle [opakování 6A8](https://bernio.cz/6A8/opakovani-trojuhelniky.html). Všech dvanáct typů má nákres a vyžaduje práci s více částmi obrazce: úhly u průsečíku příček, shodnost v čtyřúhelníku, změnu obsahu z podobnosti, kombinace Pythagorovy věty, obou Euklidových vět a goniometrie. I nejkratší sada o 6 úlohách má vícekrokové rozcvičky; první krok není přímo hledaným výsledkem. Režimy Mobil + papír a Pouze papír používají stejné sdílené postupy, týmové listy a kartičky jako ostatní hry.
 
 Kontrola úloh a tras: `node tests/triangl.test.cjs`.
